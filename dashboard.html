@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard | JuanBrgy</title><link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<script src="https://unpkg.com/lucide@0.454.0"></script></head>
+<body><div id="shell"></div>
+<div class="wrap">
+  <h1 id="hello">Dashboard</h1><p class="sub">Announcements ug posts gikan sa barangay.</p>
+  <div class="grid g3" style="margin-bottom:18px">
+    <a class="card" href="chat.html" style="text-decoration:none"><strong>JuanAI</strong><div class="meta">Mangutana bahin sa documents ug schedule</div></a>
+    <a class="card" href="certificates.html" style="text-decoration:none"><strong>Certificates</strong><div class="meta">Requirements ug appointment</div></a>
+    <a class="card" href="medicines.html" style="text-decoration:none"><strong>Free Medicines</strong><div class="meta">Available sa barangay health center</div></a>
+  </div>
+  <div id="adminForm" class="card" style="display:none;margin-bottom:18px">
+    <h3 style="margin-top:0">Post an announcement (staff)</h3>
+    <form id="af">
+      <label for="t">Title</label><input id="t" required>
+      <label for="ty">Type</label><select id="ty"><option>General</option><option>Health</option><option>Event</option><option>Urgent</option></select>
+      <label for="b">Message</label><textarea id="b" rows="3" required></textarea>
+      <div id="am"></div>
+      <button class="btn gold" style="margin-top:12px">Post</button>
+    </form>
+  </div>
+  <div id="inq" class="card" style="display:none;margin-bottom:18px"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="list"></div>
+  <div id="foot"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+(async () => {
+  const u = await shell('dashboard.html'); if (!u) return;
+  $('#hello').textContent = 'Maayong adlaw, ' + (u.full_name || 'Resident').split(' ')[0] + '!';
+  $('#foot').innerHTML = footer();
+  const admin = u.role === 'admin';
+  if (admin) $('#adminForm').style.display = 'block';
+  let filter = 'All', items = [];
+  const types = ['All', 'General', 'Health', 'Event', 'Urgent'];
+
+  async function load() {
+    try { items = must(await sb.from('announcements').select('*').order('created_at', { ascending: false })); }
+    catch (e) { fatal(e); return; }
+    draw();
+  }
+  function draw() {
+    $('#tabs').innerHTML = types.map(t => `<button class="tab ${t === filter ? 'active' : ''}" data-t="${t}">${t}</button>`).join('');
+    document.querySelectorAll('.tab').forEach(b => b.onclick = () => { filter = b.dataset.t; draw(); });
+    const shown = items.filter(a => filter === 'All' || a.type === filter)
+      .sort((a, b) => (b.type === 'Urgent') - (a.type === 'Urgent') || b.created_at.localeCompare(a.created_at));
+    $('#list').innerHTML = shown.length ? shown.map(a => `
+      <div class="post ${a.type === 'Urgent' ? 'urgent' : ''}">
+        <span class="badge ${a.type === 'Urgent' ? 'b-urgent' : 'b-info'}">${esc(a.type)}</span>
+        <h3>${esc(a.title)}</h3><div>${esc(a.body)}</div>
+        <div class="meta">${esc(a.author)} • ${fmtDate(a.created_at)}
+        ${admin ? ` • <a href="#" data-del="${a.id}">Delete</a>` : ''}</div>
+      </div>`).join('') : '<div class="card">Wala pay posts.</div>';
+    document.querySelectorAll('[data-del]').forEach(a => a.onclick = async e => {
+      e.preventDefault(); if (!confirm('I-delete kini nga announcement?')) return;
+      try { must(await sb.from('announcements').delete().eq('id', a.dataset.del)); load(); } catch (err) { alert(err.message); }
+    });
+  }
+  $('#af').addEventListener('submit', async e => {
+    e.preventDefault();
+    try {
+      must(await sb.from('announcements').insert({ title: $('#t').value.trim(), body: $('#b').value.trim(), type: $('#ty').value, author: u.full_name }));
+      e.target.reset(); $('#am').innerHTML = ''; load();
+    } catch (err) { $('#am').innerHTML = '<div class="msg err">' + esc(err.message) + '</div>'; }
+  });
+
+  async function loadInquiries() {
+    if (!admin) return;
+    try {
+      const qs = must(await sb.from('inquiries').select('*').eq('status', 'Open').order('created_at', { ascending: false }));
+      const ps = must(await sb.from('profiles').select('id,full_name,phone'));
+      const name = id => { const p = ps.find(x => x.id === id); return p ? p.full_name + (p.phone ? ' (' + p.phone + ')' : '') : 'Unknown'; };
+      const box = $('#inq'); box.style.display = 'block';
+      box.innerHTML = '<h3 style="margin-top:0">Open chat inquiries (staff)</h3>' + (qs.length ? qs.map(q => `
+        <div class="post"><div>${esc(q.question)}</div><div class="meta">${esc(name(q.user_id))} • ${fmtDateTime(q.created_at)} • <a href="#" data-ans="${q.id}">Mark answered</a></div></div>`).join('') : '<div class="meta">Walay open nga pangutana.</div>');
+      box.querySelectorAll('[data-ans]').forEach(a => a.onclick = async e => {
+        e.preventDefault(); try { must(await sb.from('inquiries').update({ status: 'Answered' }).eq('id', a.dataset.ans)); loadInquiries(); } catch (err) { alert(err.message); }
+      });
+    } catch (e) { fatal(e); }
+  }
+  load(); loadInquiries();
+})();
+</script></body></html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create account | JuanBrgy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<script src="https://unpkg.com/lucide@0.454.0"></script>
+</head>
+<body>
+<div class="auth">
+  <aside class="auth-side">
+    <div>
+      <a href="index.html" class="back-link"><i data-lucide="arrow-left"></i> Back to home</a>
+      <h2>Your Barangay, One Click Away.</h2>
+      <p>One account for certificate requests, free medicine info, announcements, and JuanAI.</p>
+      <ul>
+        <li><i data-lucide="check-circle-2"></i> Schedule an appointment and track every request</li>
+        <li><i data-lucide="check-circle-2"></i> Released certificates are verified on a blockchain record</li>
+        <li><i data-lucide="check-circle-2"></i> Ask JuanAI when you need help</li>
+      </ul>
+    </div>
+    <a href="index.html" class="brand brand-light"><span class="brand-mark"><i data-lucide="map-pin"></i></span><span class="brand-name">JuanBrgy</span></a>
+  </aside>
+  <main class="auth-main">
+    <div class="auth-card">
+      <h1>Create your account</h1>
+      <p class="auth-sub">Tell us a little about yourself so the barangay can serve you faster.</p>
+      <div class="notice" id="formNotice" role="status" aria-live="polite"><i data-lucide="info"></i><span></span></div>
+      <form id="f" data-validate="register" novalidate>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="fullName">Full name</label>
+            <input type="text" id="fullName" name="fullName" autocomplete="name" aria-describedby="fullName-error">
+            <p class="field-error" id="fullName-error"><i data-lucide="alert-circle"></i><span></span></p>
+          </div>
+          <div class="field">
+            <label for="email">Email address</label>
+            <input type="email" id="email" name="email" autocomplete="email" aria-describedby="email-error">
+            <p class="field-error" id="email-error"><i data-lucide="alert-circle"></i><span></span></p>
+          </div>
+          <div class="field">
+            <label for="contact">Contact number</label>
+            <input type="tel" id="contact" name="contact" placeholder="09123456789" autocomplete="tel" aria-describedby="contact-error">
+            <p class="field-error" id="contact-error"><i data-lucide="alert-circle"></i><span></span></p>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="pw-wrap">
+              <input type="password" id="password" name="password" autocomplete="new-password" aria-describedby="password-error password-hint">
+              <button type="button" class="pw-toggle" data-toggle-password="password" aria-label="Show password"><i data-lucide="eye"></i></button>
+            </div>
+            <p class="hint" id="password-hint">At least 8 characters, with a letter and a number.</p>
+            <p class="field-error" id="password-error"><i data-lucide="alert-circle"></i><span></span></p>
+          </div>
+          <div class="field">
+            <label for="confirmPassword">Confirm password</label>
+            <div class="pw-wrap">
+              <input type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password" aria-describedby="confirmPassword-error">
+              <button type="button" class="pw-toggle" data-toggle-password="confirmPassword" aria-label="Show password"><i data-lucide="eye"></i></button>
+            </div>
+            <p class="field-error" id="confirmPassword-error"><i data-lucide="alert-circle"></i><span></span></p>
+          </div>
+          <div class="field">
+            <label for="birthdate">Birthdate</label>
+            <input type="date" id="birthdate" name="birthdate" autocomplete="bday" aria-describedby="birthdate-error">
+            <p class="field-error" id="birthdate-error"><i data-lucide="alert-circle"></i><span></span></p>
+          </div>
+          <div class="field">
+            <label for="gender">Gender <span class="opt">(optional)</span></label>
+            <select id="gender" name="gender">
+              <option value="">Prefer not to say</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="address">Complete address</label>
+            <textarea id="address" name="address" rows="2" autocomplete="street-address" aria-describedby="address-error"></textarea>
+            <p class="field-error" id="address-error"><i data-lucide="alert-circle"></i><span></span></p>
+          </div>
+          <div class="field full">
+            <label for="purok">Purok / Sitio</label>
+            <input type="text" id="purok" name="purok" aria-describedby="purok-error">
+            <p class="field-error" id="purok-error"><i data-lucide="alert-circle"></i><span></span></p>
+          </div>
+          <div class="field full">
+            <label class="check" for="terms"><input type="checkbox" id="terms" name="terms" aria-describedby="terms-error"> I confirm that the information I provided is correct and I agree to its use for barangay services.</label>
+            <p class="field-error" id="terms-error"><i data-lucide="alert-circle"></i><span></span></p>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">Create account</button>
+      </form>
+      <p class="auth-switch">Already have an account? <a href="login.html">Log in</a></p>
+    </div>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="auth-ui.js"></script>
+</body></html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Certificates | JuanBrgy</title><link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<script src="https://unpkg.com/lucide@0.454.0"></script></head>
+<body><div id="shell"></div>
+<div class="wrap">
+  <h1>Certificates</h1><p class="sub">Tan-awa ang requirements, mag-schedule og appointment, ug subaya ang imong request.</p>
+  <div class="tabs"><button class="tab active" data-p="req">Requirements</button><button class="tab" data-p="new">Request / Schedule</button><button class="tab" data-p="mine">My Requests</button><button class="tab" id="admTab" data-p="all" style="display:none">All Requests (Staff)</button></div>
+  <div id="req"></div>
+  <div id="new" style="display:none"></div>
+  <div id="mine" style="display:none"></div>
+  <div id="all" style="display:none"></div>
+  <div id="foot"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+(async () => {
+  const u = await shell('certificates.html'); if (!u) return;
+  $('#foot').innerHTML = footer();
+  const admin = u.role === 'admin';
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+    ['req', 'new', 'mine', 'all'].forEach(p => $('#' + p).style.display = p === t.dataset.p ? '' : 'none');
+  });
+  if (admin) $('#admTab').style.display = '';
+  const stBadge = s => ({ Pending: 'b-warn', Approved: 'b-info', 'Ready for Pickup': 'b-ok', Released: 'b-ok', Rejected: 'b-bad' }[s] || 'b-info');
+  const localISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  let reqs = [];
+  try { reqs = await getRequirements(); } catch (e) { fatal(e); return; }
+
+  function drawReq() {
+    $('#req').innerHTML = '<div class="grid g2">' + reqs.map(r => `
+      <div class="card"><h3 style="margin-top:0">${esc(r.name)}</h3>
+      <div class="meta">Fee: ${esc(r.fee)} • Processing: ${esc(r.processing)}</div>
+      <p><strong>Ibutang/dad-on:</strong></p><ol>${r.items.map(i => `<li>${esc(i)}</li>`).join('')}</ol></div>`).join('') + '</div>';
+  }
+
+  function drawNew() {
+    $('#new').innerHTML = `<div class="card" style="max-width:560px"><form id="nf">
+      <label>Document</label><select id="doc">${reqs.map(r => `<option>${esc(r.name)}</option>`).join('')}</select>
+      <label>Purpose</label><input id="purpose" placeholder="e.g. Employment, Scholarship" required>
+      <label>Preferred date (Mon–Fri)</label><input id="date" type="date" min="${localISO(new Date())}" required>
+      <label>Time slot</label><select id="slot"><option value="">Pilia una ang petsa</option></select>
+      <div class="meta" id="cap"></div>
+      <div id="m"></div>
+      <button class="btn gold" id="sub" style="margin-top:14px">Submit request</button></form></div>`;
+    const refresh = async () => {
+      const dt = $('#date').value; const slot = $('#slot');
+      if (!dt) { slot.innerHTML = '<option value="">Pilia una ang petsa</option>'; return; }
+      const dow = new Date(dt + 'T00:00:00').getDay();
+      if (!OFFICE.openDays.includes(dow)) { slot.innerHTML = '<option value="">Sirado ang opisina niini nga adlaw</option>'; $('#cap').textContent = ''; return; }
+      let rows = [];
+      try { rows = must(await sb.rpc('slot_counts', { d: dt })) || []; } catch (e) { $('#m').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; }
+      if ($('#date').value !== dt) return; // nausab na ang petsa samtang naghulat
+      const taken = {}; rows.forEach(r => taken[r.slot] = r.taken);
+      slot.innerHTML = OFFICE.slots.map(s => { const left = OFFICE.perSlot - (taken[s] || 0); return `<option value="${s}" ${left <= 0 ? 'disabled' : ''}>${s} ${left <= 0 ? '(Full)' : '(' + left + ' left)'}</option>`; }).join('');
+      $('#cap').textContent = 'Limitado ang slots kada oras para dili huot sa opisina.';
+    };
+    $('#date').addEventListener('change', refresh);
+    $('#nf').addEventListener('submit', async e => {
+      e.preventDefault();
+      const slot = $('#slot').value, dt = $('#date').value;
+      if (!slot) { $('#m').innerHTML = '<div class="msg err">Pilia ang validong petsa ug oras.</div>'; return; }
+      $('#sub').disabled = true;
+      try {
+        const row = must(await sb.from('requests').insert({ type: $('#doc').value, purpose: $('#purpose').value.trim(), req_date: dt, slot }).select().single());
+        $('#m').innerHTML = '<div class="msg ok">Na-submit! Reference no.: <strong>' + esc(row.ref) + '</strong>. Tan-awa sa My Requests.</div>';
+        $('#purpose').value = ''; await refresh(); loadMine(); loadAll();
+      } catch (err) { $('#m').innerHTML = '<div class="msg err">' + esc(err.message) + '</div>'; refresh(); }
+      finally { $('#sub').disabled = false; }
+    });
+  }
+
+  async function loadMine() {
+    try {
+      const rs = must(await sb.from('requests').select('*').eq('user_id', u.id).order('created_at', { ascending: false }));
+      $('#mine').innerHTML = rs.length ? '<div class="card" style="overflow:auto"><table><thead><tr><th>Ref</th><th>Document</th><th>Schedule</th><th>Status</th><th>Remarks</th></tr></thead><tbody>' +
+        rs.map(r => `<tr><td>${esc(r.ref)}</td><td>${esc(r.type)}<div class="meta">${esc(r.purpose)}</div></td><td>${fmtDate(r.req_date)}<br>${esc(r.slot)}</td><td><span class="badge ${stBadge(r.status)}">${esc(r.status)}</span></td><td>${esc(r.remarks || '-')}</td></tr>`).join('') + '</tbody></table></div>'
+        : '<div class="card">Wala pa kay request.</div>';
+    } catch (e) { fatal(e); }
+  }
+
+  async function loadAll() {
+    if (!admin) return;
+    try {
+      const rs = must(await sb.from('requests').select('*').order('req_date', { ascending: true }));
+      $('#all').innerHTML = rs.length ? '<div class="card" style="overflow:auto"><table><thead><tr><th>Ref</th><th>Resident</th><th>Document</th><th>Schedule</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+        rs.map(r => `<tr><td>${esc(r.ref)}</td><td>${esc(r.holder)}</td><td>${esc(r.type)}<div class="meta">${esc(r.purpose)}</div></td><td>${fmtDate(r.req_date)}<br>${esc(r.slot)}</td>
+        <td><span class="badge ${stBadge(r.status)}">${esc(r.status)}</span></td>
+        <td>${r.status === 'Released' ? '<span class="meta">Released (block #' + esc(r.block_index) + ')</span>' : `<select data-s="${r.id}"><option>Pending</option><option>Approved</option><option>Ready for Pickup</option><option>Released</option><option>Rejected</option></select>
+        <input data-r="${r.id}" placeholder="Remarks" value="${esc(r.remarks)}" style="margin-top:4px">
+        <button class="btn sm" style="margin-top:4px" data-go="${r.id}">Update</button>`}</td></tr>`).join('') + '</tbody></table></div>' : '<div class="card">Wala pay requests.</div>';
+      rs.forEach(r => { const s = document.querySelector('[data-s="' + r.id + '"]'); if (s) s.value = r.status; });
+      document.querySelectorAll('[data-go]').forEach(b => b.onclick = async () => {
+        const id = b.dataset.go; const ns = document.querySelector('[data-s="' + id + '"]').value; const remarks = document.querySelector('[data-r="' + id + '"]').value.trim();
+        b.disabled = true;
+        try {
+          if (ns === 'Released') { if (!confirm('I-release ug isulat sa blockchain? Dili na kini mabalik.')) { b.disabled = false; return; } must(await sb.rpc('release_request', { p_id: id, p_remarks: remarks })); }
+          else must(await sb.from('requests').update({ status: ns, remarks }).eq('id', id));
+        } catch (err) { alert(err.message); }
+        loadAll(); loadMine();
+      });
+    } catch (e) { fatal(e); }
+  }
+
+  drawReq(); drawNew(); loadMine(); loadAll();
+})();
+</script></body></html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Medicines | JuanBrgy</title><link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<script src="https://unpkg.com/lucide@0.454.0"></script></head>
+<body><div id="shell"></div>
+<div class="wrap">
+  <h1>Free Medicines</h1><p class="sub">Mga tambal nga kasagarang makuha sa barangay health center. Depende sa stock. Dad-a ang valid ID; ang uban nanginahanglan og reseta.</p>
+  <div class="card" style="overflow:auto"><table>
+    <thead><tr><th>Medicine</th><th>Gigamit para sa</th><th>Schedule</th><th>Stock</th><th class="adm" style="display:none">Update</th></tr></thead>
+    <tbody id="rows"></tbody></table></div>
+  <div id="foot"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+(async () => {
+  const u = await shell('medicines.html'); if (!u) return;
+  $('#foot').innerHTML = footer();
+  const admin = u.role === 'admin';
+  if (admin) document.querySelectorAll('.adm').forEach(e => e.style.display = '');
+  async function draw() {
+    let meds; try { meds = must(await sb.from('medicines').select('*').order('name')); } catch (e) { fatal(e); return; }
+    $('#rows').innerHTML = meds.map(m => {
+      const cls = m.stock === 0 ? 'stock-out' : m.stock <= 10 ? 'stock-low' : 'stock-in';
+      const lbl = m.stock === 0 ? 'Out of stock' : m.stock <= 10 ? 'Low (' + m.stock + ')' : 'Available (' + m.stock + ')';
+      return `<tr><td><strong>${esc(m.name)}</strong></td><td>${esc(m.use_for)}</td><td>${esc(m.schedule)}</td><td class="${cls}">${lbl}</td>
+        ${admin ? `<td><input type="number" min="0" value="${m.stock}" style="width:90px" data-id="${m.id}"> <button class="btn sm" data-save="${m.id}">Save</button></td>` : ''}</tr>`;
+    }).join('');
+    document.querySelectorAll('[data-save]').forEach(b => b.onclick = async () => {
+      const id = b.dataset.save; const stock = Math.max(0, parseInt(document.querySelector('input[data-id="' + id + '"]').value, 10) || 0);
+      try { must(await sb.from('medicines').update({ stock }).eq('id', id)); draw(); } catch (e) { alert(e.message); }
+    });
+  }
+  draw();
+})();
+</script></body></html>

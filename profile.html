@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Profile | JuanBrgy</title><link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<script src="https://unpkg.com/lucide@0.454.0"></script></head>
+<body><div id="shell"></div>
+<div class="wrap" style="max-width:640px">
+  <h1>My Profile</h1><p class="sub" id="role"></p>
+  <div class="card"><form id="f">
+    <label for="fullName">Full name</label><input id="fullName" required>
+    <label for="email">Email</label><input id="email" disabled>
+    <label for="phone">Mobile number</label><input id="phone">
+    <label for="address">Address</label><input id="address">
+    <div id="m"></div>
+    <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+      <button class="btn gold">Save changes</button>
+      <button type="button" class="btn danger" id="out">Log out</button>
+    </div>
+  </form></div>
+  <div id="foot"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+(async () => {
+  const u = await shell('profile.html'); if (!u) return;
+  $('#foot').innerHTML = footer();
+  $('#role').textContent = u.role === 'admin' ? 'Barangay staff account' : 'Resident account';
+  $('#fullName').value = u.full_name || ''; $('#email').value = u.email || ''; $('#phone').value = u.phone || ''; $('#address').value = u.address || '';
+  $('#f').addEventListener('submit', async e => {
+    e.preventDefault();
+    try {
+      must(await sb.from('profiles').update({ full_name: $('#fullName').value.trim(), phone: $('#phone').value.trim(), address: $('#address').value.trim() }).eq('id', u.id));
+      _profile = null; $('#m').innerHTML = '<div class="msg ok">Na-save na.</div>';
+    } catch (err) { $('#m').innerHTML = '<div class="msg err">' + esc(err.message) + '</div>'; }
+  });
+  $('#out').onclick = logout;
+})();
+</script></body></html>

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JuanBrgy | Your Barangay, One Click Away</title>
+<meta name="description" content="JuanBrgy lets residents request barangay certificates, schedule appointments, read announcements, check free medicines, and chat with JuanAI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<script src="https://unpkg.com/lucide@0.454.0"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<!-- ========== NAVBAR ========== -->
+<header class="site-header" id="siteHeader">
+  <div class="container nav">
+    <a href="#home" class="brand" aria-label="JuanBrgy home"><span class="brand-mark"><i data-lucide="map-pin"></i></span><span class="brand-name">JuanBrgy</span></a>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      <a href="#home">Home</a>
+      <a href="#services">Services</a>
+      <a href="#about">About</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#juanai">JuanAI</a>
+      <div class="nav-actions-mobile">
+        <a href="login.html" class="btn btn-ghost">Log in</a>
+        <a href="register.html" class="btn btn-primary">Register</a>
+      </div>
+    </nav>
+    <div class="nav-actions">
+      <a href="login.html" class="btn btn-ghost">Log in</a>
+      <a href="register.html" class="btn btn-primary">Register</a>
+    </div>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><i data-lucide="menu"></i></button>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ========== HERO ========== -->
+<section class="hero" id="home">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <h1>Your Barangay, One Click Away.</h1>
+      <p class="lead">Request barangay certificates, schedule your appointment, read announcements, and ask JuanAI, all from your phone or computer. No long lines, no guessing where your request stands.</p>
+      <div class="hero-cta">
+        <a href="register.html" class="btn btn-primary btn-lg">Create your account</a>
+        <a href="login.html" class="btn btn-outline btn-lg">Log in</a>
+      </div>
+      <p class="hero-note"><i data-lucide="shield-check"></i> Your information is visible only to you and authorized barangay staff.</p>
+    </div>
+
+    <figure class="tracker" aria-label="Sample certificate request tracker">
+      <div class="tracker-head">
+        <div>
+          <p class="tracker-title">Barangay Clearance</p>
+          <p class="tracker-ref">Ref. BRGY-2026-00123</p>
+        </div>
+        <span class="badge b-ok">Ready for Pickup</span>
+      </div>
+      <ol class="timeline">
+        <li class="done"><span class="dot"><i data-lucide="check"></i></span><div><strong>Request submitted</strong><span>Appointment scheduled</span></div></li>
+        <li class="done"><span class="dot"><i data-lucide="check"></i></span><div><strong>Under review</strong><span>Checked by barangay staff</span></div></li>
+        <li class="done"><span class="dot"><i data-lucide="check"></i></span><div><strong>Approved</strong><span>Requirements complete</span></div></li>
+        <li class="current"><span class="dot"><i data-lucide="package-check"></i></span><div><strong>Ready for pickup</strong><span>Bring a valid ID to the barangay hall</span></div></li>
+      </ol>
+      <figcaption>Sample preview. Your real requests appear after you log in.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ========== SERVICES ========== -->
+<section class="section" id="services">
+  <div class="container">
+    <div class="section-head">
+      <h2>Barangay services, all in one place</h2>
+      <p>Everything you usually line up for at the barangay hall, available online.</p>
+    </div>
+    <div class="bento">
+      <article class="service service-large">
+        <span class="icon-tile"><i data-lucide="file-text"></i></span>
+        <h3>Certificates</h3>
+        <p>Check the requirements, pick a date and time slot, and follow each request from submission to pickup.</p>
+        <ul class="svc-chips">
+          <li>Barangay Clearance</li>
+          <li>Certificate of Residency</li>
+          <li>Certificate of Indigency</li>
+          <li>Business Clearance</li>
+        </ul>
+      </article>
+      <article class="service">
+        <span class="icon-tile tile-green"><i data-lucide="pill"></i></span>
+        <h3>Free medicines</h3>
+        <p>See which medicines the barangay health center has in stock, and when to pick them up.</p>
+      </article>
+      <article class="service">
+        <span class="icon-tile"><i data-lucide="megaphone"></i></span>
+        <h3>Announcements</h3>
+        <p>Read events, health notices, and advisories. Urgent ones are clearly highlighted.</p>
+      </article>
+      <article class="service service-wide">
+        <span class="icon-tile tile-green"><i data-lucide="badge-check"></i></span>
+        <div>
+          <h3>Blockchain verification</h3>
+          <p>Every released certificate is recorded on a tamper-proof hash chain, so anyone can check that a certificate is real and was not faked.</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ========== ABOUT ========== -->
+<section class="section section-alt" id="about">
+  <div class="container about-grid">
+    <div>
+      <h2>Built to bring residents and barangay officials closer</h2>
+      <p>JuanBrgy is a digital service platform for a barangay in Bogo City, Cebu. It replaces paper forms and word-of-mouth updates with one system that residents and staff can both rely on.</p>
+    </div>
+    <ul class="benefits">
+      <li><i data-lucide="clock"></i><div><h3>Convenient</h3><p>Request anytime, from anywhere, without taking time off work.</p></div></li>
+      <li><i data-lucide="eye"></i><div><h3>Transparent</h3><p>See the status of every request and read staff remarks as they are posted.</p></div></li>
+      <li><i data-lucide="lock"></i><div><h3>Secure</h3><p>A blockchain record protects against fake certificates.</p></div></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ========== HOW IT WORKS ========== -->
+<section class="section" id="how-it-works">
+  <div class="container">
+    <div class="section-head">
+      <h2>How it works</h2>
+      <p>Four steps from sign-up to pickup.</p>
+    </div>
+    <ol class="steps">
+      <li><span class="step-no">1</span><h3>Create an account</h3><p>Register with your name, contact details, and address.</p></li>
+      <li><span class="step-no">2</span><h3>Check requirements</h3><p>See what to prepare for the certificate you need.</p></li>
+      <li><span class="step-no">3</span><h3>Schedule a request</h3><p>Choose a date and time slot so the office is never crowded.</p></li>
+      <li><span class="step-no">4</span><h3>Track and receive</h3><p>Follow the status, then pick up your certificate.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ========== JUANAI ========== -->
+<section class="section juanai" id="juanai">
+  <div class="container juanai-grid">
+    <div>
+      <h2>Meet JuanAI, your barangay assistant</h2>
+      <p>Ask how to request a document, what to bring, or what the barangay's contact numbers are. If there is no live agent yet, JuanAI saves your question and shows the office schedule.</p>
+      <ul class="check-list">
+        <li><i data-lucide="check-circle-2"></i> Explains requirements and procedures</li>
+        <li><i data-lucide="check-circle-2"></i> Helps you schedule an appointment</li>
+        <li><i data-lucide="check-circle-2"></i> Hands you over to barangay staff when it doesn't know</li>
+      </ul>
+    </div>
+    <figure class="chat" aria-label="Sample JuanAI conversation">
+      <div class="chat-head"><span class="avatar"><i data-lucide="bot"></i></span><strong>JuanAI</strong></div>
+      <div class="bubble bubble-user">What are the requirements for a Barangay Clearance?</div>
+      <div class="bubble bubble-bot">Barangay Clearance (PHP 50, 1 working day). Bring a valid ID with address, your cedula, a 1x1 photo, and your purpose. You can schedule an appointment on the Certificates page.</div>
+      <figcaption>Sample conversation. Log in to talk to JuanAI.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ========== FINAL CTA ========== -->
+<section class="section cta">
+  <div class="container cta-box">
+    <h2>Ready to skip the line?</h2>
+    <p>Create your JuanBrgy account in a few minutes.</p>
+    <a href="register.html" class="btn btn-light btn-lg">Register now</a>
+  </div>
+</section>
+
+</main>
+
+<!-- ========== FOOTER ========== -->
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div>
+      <a href="#home" class="brand brand-light"><span class="brand-mark"><i data-lucide="map-pin"></i></span><span class="brand-name">JuanBrgy</span></a>
+      <p>Your Barangay, One Click Away.</p>
+    </div>
+    <div>
+      <h3>Explore</h3>
+      <a href="#services">Services</a>
+      <a href="#about">About</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#juanai">JuanAI</a>
+    </div>
+    <div>
+      <h3>Contact the barangay</h3>
+      <p><i data-lucide="map-pin"></i> [Barangay Hall Address], Bogo City, Cebu</p>
+      <p><i data-lucide="phone"></i> [Contact Number]</p>
+      <p><i data-lucide="mail"></i> [Official Email]</p>
+      <p><i data-lucide="clock"></i> Monday–Friday, 8:00 AM – 5:00 PM</p>
+    </div>
+  </div>
+  <div class="container footer-bottom"><p>&copy; <span id="year">2026</span> JuanBrgy. A student project.</p></div>
+</footer>
+
+<script src="landing.js"></script>
+</body></html>

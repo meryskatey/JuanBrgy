@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Log in | JuanBrgy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<script src="https://unpkg.com/lucide@0.454.0"></script>
+</head>
+<body>
+<div class="auth">
+  <aside class="auth-side">
+    <div>
+      <a href="index.html" class="back-link"><i data-lucide="arrow-left"></i> Back to home</a>
+      <h2>Your Barangay, One Click Away.</h2>
+      <p>One account for certificate requests, free medicine info, announcements, and JuanAI.</p>
+      <ul>
+        <li><i data-lucide="check-circle-2"></i> Schedule an appointment and track every request</li>
+        <li><i data-lucide="check-circle-2"></i> Released certificates are verified on a blockchain record</li>
+        <li><i data-lucide="check-circle-2"></i> Ask JuanAI when you need help</li>
+      </ul>
+    </div>
+    <a href="index.html" class="brand brand-light"><span class="brand-mark"><i data-lucide="map-pin"></i></span><span class="brand-name">JuanBrgy</span></a>
+  </aside>
+  <main class="auth-main">
+    <div class="auth-card">
+      <h1>Welcome back</h1>
+      <p class="auth-sub">Log in to your JuanBrgy account.</p>
+      <div class="notice" id="formNotice" role="status" aria-live="polite"><i data-lucide="info"></i><span></span></div>
+      <form id="f" data-validate="login" novalidate>
+        <div class="field">
+          <label for="email">Email address</label>
+          <input type="email" id="email" name="email" autocomplete="email" aria-describedby="email-error">
+          <p class="field-error" id="email-error"><i data-lucide="alert-circle"></i><span></span></p>
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <div class="pw-wrap">
+            <input type="password" id="loginPassword" name="loginPassword" autocomplete="current-password" aria-describedby="loginPassword-error">
+            <button type="button" class="pw-toggle" data-toggle-password="loginPassword" aria-label="Show password"><i data-lucide="eye"></i></button>
+          </div>
+          <p class="field-error" id="loginPassword-error"><i data-lucide="alert-circle"></i><span></span></p>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">Log in</button>
+      </form>
+      <p class="auth-switch">New to JuanBrgy? <a href="register.html">Create an account</a></p>
+    </div>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="auth-ui.js"></script>
+</body></html>

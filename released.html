@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Released Certificates | JuanBrgy</title><link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<script src="https://unpkg.com/lucide@0.454.0"></script></head>
+<body><div id="shell"></div>
+<div class="wrap">
+  <h1>Released Certificates</h1><p class="sub">Matag certificate nga gi-release gi-record sa blockchain (hash chain) para masiguro nga tinuod ug dili mabalbal. Gi-mask ang ngalan para sa privacy.</p>
+  <div class="card" style="margin-bottom:18px;max-width:640px">
+    <h3 style="margin-top:0">Verify a certificate</h3>
+    <form class="chatform" id="vf"><input id="ref" placeholder="Reference no. e.g. BRGY-2026-00001" required><button class="btn gold">Verify</button></form>
+    <div id="vr"></div>
+  </div>
+  <div id="chainState" style="margin-bottom:12px"></div>
+  <div class="card" style="overflow:auto"><table><thead><tr><th>Block</th><th>Reference</th><th>Document</th><th>Holder</th><th>Released</th><th>Hash</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div id="foot"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+(async () => {
+  const u = await shell('released.html'); if (!u) return;
+  $('#foot').innerHTML = footer();
+  let chain = [], state = { valid: true };
+  async function load() {
+    try { chain = await loadChain(); state = await verifyChain(chain); } catch (e) { fatal(e); return; }
+    $('#chainState').innerHTML = state.valid ? '<span class="badge b-ok">Chain valid: walay nabalbal nga record</span>' : '<span class="badge b-bad">Chain INVALID sa block #' + state.at + ': ' + esc(state.reason) + '</span>';
+    const parsed = chain.filter(b => b.ref).map(b => { let d = {}; try { d = JSON.parse(b.data); } catch (e) { } return { b, d }; });
+    $('#rows').innerHTML = parsed.length ? parsed.reverse().map(({ b, d }) => `<tr><td>#${b.idx}</td><td>${esc(b.ref)}</td><td>${esc(d.type)}</td>
+      <td>${esc(d.holder)}</td><td>${d.releasedAt ? fmtDateTime(d.releasedAt) : '-'}</td><td class="hash">${esc(b.hash.slice(0, 20))}…</td></tr>`).join('')
+      : '<tr><td colspan="6">Wala pay na-release nga certificate.</td></tr>';
+  }
+  $('#vf').addEventListener('submit', e => {
+    e.preventDefault(); const ref = $('#ref').value.trim().toUpperCase();
+    const b = chain.find(x => x.ref === ref);
+    if (!b) $('#vr').innerHTML = '<div class="msg err">Walay record sa blockchain para niining reference number. Posibleng peke o wala pa na-release.</div>';
+    else if (!state.valid) $('#vr').innerHTML = '<div class="msg err">Naay nabalbal sa chain. Ayaw dawata kini nga certificate ug kontaka ang barangay.</div>';
+    else { let d = {}; try { d = JSON.parse(b.data); } catch (err) { }
+      $('#vr').innerHTML = `<div class="msg ok"><strong>VERIFIED.</strong> ${esc(d.type)} para kang ${esc(d.holder)}, gi-release ${d.releasedAt ? fmtDateTime(d.releasedAt) : ''}.<div class="hash">Block #${b.idx} • ${esc(b.hash)}</div></div>`; }
+  });
+  load();
+})();
+</script></body></html>
