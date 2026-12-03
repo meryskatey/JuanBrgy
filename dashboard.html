@@ -1,10 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard | JuanBrgy</title><link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css">
-<script src="https://unpkg.com/lucide@0.454.0"></script></head>
+<title>Dashboard | JuanBrgy</title><link rel="stylesheet" href="app.css"></head>
 <body><div id="shell"></div>
 <div class="wrap">
   <h1 id="hello">Dashboard</h1><p class="sub">Announcements ug posts gikan sa barangay.</p>
@@ -74,15 +70,11 @@
   async function loadInquiries() {
     if (!admin) return;
     try {
-      const qs = must(await sb.from('inquiries').select('*').eq('status', 'Open').order('created_at', { ascending: false }));
-      const ps = must(await sb.from('profiles').select('id,full_name,phone'));
-      const name = id => { const p = ps.find(x => x.id === id); return p ? p.full_name + (p.phone ? ' (' + p.phone + ')' : '') : 'Unknown'; };
+      const qs = must(await sb.from('inquiries').select('id').eq('status', 'Open'));
       const box = $('#inq'); box.style.display = 'block';
-      box.innerHTML = '<h3 style="margin-top:0">Open chat inquiries (staff)</h3>' + (qs.length ? qs.map(q => `
-        <div class="post"><div>${esc(q.question)}</div><div class="meta">${esc(name(q.user_id))} • ${fmtDateTime(q.created_at)} • <a href="#" data-ans="${q.id}">Mark answered</a></div></div>`).join('') : '<div class="meta">Walay open nga pangutana.</div>');
-      box.querySelectorAll('[data-ans]').forEach(a => a.onclick = async e => {
-        e.preventDefault(); try { must(await sb.from('inquiries').update({ status: 'Answered' }).eq('id', a.dataset.ans)); loadInquiries(); } catch (err) { alert(err.message); }
-      });
+      box.innerHTML = '<h3 style="margin-top:0">Messages (staff)</h3>' + (qs.length
+        ? `<div><strong>${qs.length}</strong> ka conversation ang naghulat og tubag. <a class="btn gold sm" href="messages.html">Open inbox</a></div>`
+        : '<div class="meta">Walay naghulat og tubag. <a href="messages.html">Open inbox</a></div>');
     } catch (e) { fatal(e); }
   }
   load(); loadInquiries();
