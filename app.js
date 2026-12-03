@@ -1,14 +1,14 @@
 /* JuanBrgy shared script (Supabase version)
    Kinahanglan nga ma-load una ang supabase-js, config.js, ug lucide. */
 const OFFICE = {
-  name: 'Barangay [Pangalan sa Barangay]',
-  place: 'Bogo City, Cebu',
-  address: '[Barangay Hall Address], Bogo City, Cebu',
+  name: 'Barangay Busay, Pinamungajan, Cebu',
+  place: 'Pinamungajan City, Cebu',
+  address: 'Purok Gumamela, Brgy. Busay, Pinamungajan City, Cebu',
   phones: [{ label: 'Barangay Hall', num: '[0900 000 0000]' }, { label: 'Barangay Health Center', num: '[0900 000 0001]' }, { label: 'Peace & Order / Tanod', num: '[0900 000 0002]' }],
-  email: '[official email]',
-  hours: 'Monday–Friday, 8:00 AM – 5:00 PM',
-  openDays: [1, 2, 3, 4, 5], openHour: 8, closeHour: 17,
-  slots: ['08:00 AM', '09:00 AM', '10:00 AM', '11:00 AM', '01:00 PM', '02:00 PM', '03:00 PM', '04:00 PM'],
+  email: 'sbbusaypinamungajan@gmail.com',
+  hours: 'Monday–Sunday, 8:00 AM – 5:00 PM',
+  openDays: [0, 1, 2, 3, 4, 5, 6], openHour: 8, closeHour: 17,
+  slots: ['08:00 AM', '09:00 AM', '10:00 AM', '11:00 AM', '01:00 PM', '₀2:₀₀ PM', '₀3:₀₀ PM', '₀4:₀₀ PM'],
   perSlot: 3 // kinahanglan parehas sa limit sa schema.sql
 };
 
