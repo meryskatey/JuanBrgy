@@ -69,7 +69,20 @@
   async function loadThreads() {
     threads = must(await sb.from('inquiries').select('*').order('updated_at', { ascending: false }));
     if (admin) { must(await sb.from('profiles').select('id,full_name,phone')).forEach(p => names[p.id] = p); }
-    threads.sort((a, b) => ((a.status === 'Open' ? 0 : 1) - (b.status === 'Open' ? 0 : 1)) || b.updated_at.localeCompare(a.updated_at));
+
+    // pinakabag-o nga mensahe kada thread
+    const last = {};
+    must(await sb.from('messages').select('inquiry_id,body,is_staff,created_at').order('created_at', { ascending: false }).limit(500))
+      .forEach(m => { if (!last[m.inquiry_id]) last[m.inquiry_id] = m; });
+    threads.forEach(t => {
+      const m = last[t.id];
+      t._last = m ? m.body : t.question;
+      t._lastStaff = m ? m.is_staff : false;
+      t._lastAt = m ? m.created_at : t.created_at;
+    });
+
+    // pinakabag-o nga activity sa ibabaw
+    threads.sort((a, b) => (admin ? ((a.status === 'Open' ? 0 : 1) - (b.status === 'Open' ? 0 : 1)) : 0) || b._lastAt.localeCompare(a._lastAt));
     drawList();
   }
   function drawList() {
@@ -78,12 +91,18 @@
       document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; lastListKey = ''; drawList(); });
     }
     const shown = threads.filter(t => filter === 'All' || t.status === filter);
-    const key = JSON.stringify([filter, current && current.id, _unread, shown.map(t => [t.id, t.status, t.updated_at])]);
+    const key = JSON.stringify([filter, current && current.id, _unread, shown.map(t => [t.id, t.status, t._last, t._lastAt])]);
     if (key === lastListKey) return; lastListKey = key;
+
+    // kinsay naka-send sa katapusan
+    const who = t => admin
+      ? (t._lastStaff ? 'Ikaw: ' : '<strong>' + esc(nameOf(t)) + '</strong>: ')
+      : (t._lastStaff ? 'Staff: ' : 'Ikaw: ');
+
     $('#tlist').innerHTML = shown.length ? shown.map(t => `<button class="titem ${current && current.id === t.id ? 'active' : ''} ${_unread.includes(t.id) ? 'unread' : ''}" data-id="${t.id}">
       <span class="badge ${stBadge(t.status)}">${esc(stLabel(t.status))}</span>
-      <span class="q">${admin ? '<strong>' + esc(nameOf(t)) + '</strong>: ' : ''}${esc(t.question)}</span>
-      <span class="meta">${fmtDateTime(t.updated_at)}</span></button>`).join('')
+      <span class="q">${who(t)}${esc(t._last)}</span>
+      <span class="meta">${fmtDateTime(t._lastAt)}</span></button>`).join('')
       : '<div class="meta">' + (admin ? 'Walay conversations.' : 'Wala pa kay mensahe. I-click ang "New message".') + '</div>';
     document.querySelectorAll('.titem').forEach(b => b.onclick = () => openThread(b.dataset.id));
   }
@@ -119,7 +138,7 @@
       const who = m.staff ? 'Barangay staff' : (admin ? nameOf(t) : 'Ikaw');
       return `<div class="bubble ${mine ? 'me' : 'bot'}"><div class="who">${esc(who)} • ${fmtDateTime(m.at)}</div>${esc(m.body)}</div>`;
     }).join('');
-    if (forceScroll || nearBottom) log.scrollTop = log.scrollHeight;
+    if (forceScroll || nearBottom) requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
     const p = $('#pst'); if (p) { p.className = 'badge ' + stBadge(t.status); p.textContent = stLabel(t.status); }
   }
   async function loadMsgs() {
