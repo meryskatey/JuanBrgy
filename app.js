@@ -1,5 +1,5 @@
 /* JuanBrgy shared script (Supabase version)
-   Kinahanglan nga ma-load una ang supabase-js ug config.js. */
+   Kinahanglan nga ma-load una ang supabase-js, config.js, ug lucide. */
 const OFFICE = {
   name: 'Barangay [Pangalan sa Barangay]',
   place: 'Bogo City, Cebu',
@@ -50,10 +50,7 @@ async function currentProfile() {
 }
 async function register(f) {
   needSb();
-  const meta = { full_name: f.fullName, phone: f.phone, address: f.address };
-  if (f.birthdate) meta.birthdate = f.birthdate;   // metadata ra; wala sa profiles table
-  if (f.gender) meta.gender = f.gender;
-  const r = await sb.auth.signUp({ email: f.email, password: f.password, options: { data: meta } });
+  const r = await sb.auth.signUp({ email: f.email, password: f.password, options: { data: { full_name: f.fullName, phone: f.phone, address: f.address } } });
   if (r.error) throw new Error(r.error.message);
   if (!r.data.session) throw new Error('Na-register na! Susiha ang imong email para i-confirm ang account, dayon mag-log in.');
 }
@@ -108,20 +105,73 @@ async function juanAI(q) {
     return { text: 'Matan-aw nimo kung tinuod ang certificate sa Released Certificates page. I-type ang reference number ug i-check sa blockchain record.', link: ['released.html', 'Verify certificate'] };
   if (has('announcement', 'balita', 'advisory', 'event'))
     return { text: 'Ang pinakabag-ong announcements naa sa Dashboard.', link: ['dashboard.html', 'Open Dashboard'] };
-  if (has('agent', 'staff', 'tawo', 'human', 'officer'))
-    return agentReply(q, false);
+  if (has('agent', 'staff', 'tawo', 'human', 'officer', 'live'))
+    return { text: 'Pwede ka mag-message sa barangay staff sa Messages page. Isulat ang imong pangutana ug makita nimo didto ang ilang tubag.\n\n' + (agentOnline() ? 'Naa karon ang opisina (' + OFFICE.hours + ').' : 'Sirado ang opisina karon, tubagon ka inig ' + OFFICE.hours + '.') + '\n\nContact:\n' + contactText(), link: ['messages.html', 'Mag-message sa staff'] };
   return agentReply(q, true);
 }
 async function agentReply(q, store) {
   if (store) { try { await sb.from('inquiries').insert({ question: q }); } catch (e) { } }
   const online = agentOnline();
-  const lead = store ? 'Pasaylo, wala ko makasiguro sa tubag ana, gi-save nako ang imong pangutana para makita sa staff.\n\n' : '';
+  const lead = store ? 'Pasaylo, wala ko makasiguro sa tubag ana. Gi-send nako ang imong pangutana sa staff, ug makita nimo ang tubag sa Messages page.\n\n' : '';
   return online
-    ? { text: lead + 'Naa karon ang live agent sa barangay hall (' + OFFICE.hours + '). Pwede ka motawag o moadto:\n' + contactText() }
-    : { text: lead + 'Wala pay live agent karon. Ang barangay hall bukas ' + OFFICE.hours + '. Pwede ka mag-schedule og appointment o motawag sa opisina inig bukas:\n' + contactText(), link: ['certificates.html', 'Schedule an appointment'] };
+    ? { text: lead + 'Naa karon ang barangay hall (' + OFFICE.hours + '). Pwede ka motawag o moadto:\n' + contactText(), link: ['messages.html', 'Open Messages'] }
+    : { text: lead + 'Sirado ang opisina karon. Tubagon ka sa staff inig ' + OFFICE.hours + '. Pwede pud ka mag-schedule og appointment:\n' + contactText(), link: ['messages.html', 'Open Messages'] };
 }
 
-/* ---------- shell (header/nav + auth guard) ---------- */
+/* ---------- notifications: realtime + unread badge + sound ---------- */
+let _ac = null, _unread = [], _ch = null, _rtOk = false, _me = null;
+const _baseTitle = document.title.replace(/^\(\d+\)\s/, '');
+document.addEventListener('pointerdown', () => {
+  try { if (!_ac) _ac = new (window.AudioContext || window.webkitAudioContext)(); if (_ac.state === 'suspended') _ac.resume(); } catch (e) { }
+});
+const soundOn = () => { try { return localStorage.getItem('jb_sound') !== 'off'; } catch (e) { return true; } };
+function setSound(v) { try { localStorage.setItem('jb_sound', v ? 'on' : 'off'); } catch (e) { } }
+function beep() {
+  if (!soundOn() || !_ac) return;
+  try {
+    const o = _ac.createOscillator(), g = _ac.createGain(), t = _ac.currentTime;
+    o.type = 'sine'; o.frequency.value = 880;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    o.connect(g); g.connect(_ac.destination); o.start(t); o.stop(t + 0.35);
+  } catch (e) { }
+}
+async function refreshUnread() {
+  if (!sb) return;
+  try { _unread = (must(await sb.rpc('unread_threads')) || []).map(r => r.inquiry_id); } catch (e) { return; }
+  const a = document.querySelector('.side-link[href="messages.html"]');
+  if (a) {
+    let b = a.querySelector('.nbadge');
+    if (_unread.length) { if (!b) { b = document.createElement('span'); b.className = 'nbadge'; a.appendChild(b); } b.textContent = _unread.length; }
+    else if (b) b.remove();
+  }
+  document.title = (_unread.length ? '(' + _unread.length + ') ' : '') + _baseTitle;
+  if (typeof window.onUnreadChange === 'function') window.onUnreadChange(_unread);
+}
+// Ang page (hal. messages.html) pwede mag-set sa window.onLive(kind, payload) -> true kung nahuman na (walay beep)
+async function _live(kind, p) {
+  let handled = false;
+  try { if (typeof window.onLive === 'function') handled = !!(await window.onLive(kind, p)); } catch (e) { }
+  const n = p && p.new;
+  const fromOther = kind === 'message' ? !!n && n.is_staff !== (_me.role === 'admin')
+                  : kind === 'inquiry' ? !!n && p.eventType === 'INSERT' && _me.role === 'admin' && n.user_id !== _me.id : false;
+  if (fromOther && !handled) beep();
+  await refreshUnread();
+}
+function startRealtime(u) {
+  _me = u; refreshUnread();
+  if (_ch || !sb || typeof sb.channel !== 'function') return;
+  try {
+    _ch = sb.channel('jb-live')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => _live('message', p))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'inquiries' }, p => _live('inquiry', p))
+      .subscribe(st => { _rtOk = st === 'SUBSCRIBED'; });
+  } catch (e) { _rtOk = false; }
+  // backup: kung dili mugana ang Realtime, mag-check kada 8s; kung mugana, kada 60s
+  let tick = 0;
+  setInterval(() => { tick++; if (!document.hidden && (!_rtOk ? tick % 2 === 0 : tick % 15 === 0)) refreshUnread(); }, 4000);
+}
+
+/* ---------- shell (sidebar + topbar + auth guard) ---------- */
 function fatal(e) {
   const el = $('#shell') || document.body;
   el.insertAdjacentHTML('afterbegin', '<div class="msg err" style="margin:16px">May problema sa koneksyon: ' + esc(e.message || e) + '</div>');
@@ -132,34 +182,50 @@ async function shell(active, opts = {}) {
   try { u = await currentProfile(); } catch (e) { fatal(e); return null; }
   if (!u) { location.href = 'login.html'; return null; }
   if (opts.adminOnly && u.role !== 'admin') { location.href = 'dashboard.html'; return null; }
+
   const links = [
-    ['dashboard.html', 'Dashboard', 'layout-dashboard'], ['chat.html', 'JuanAI', 'bot'],
-    ['medicines.html', 'Medicines', 'pill'], ['certificates.html', 'Certificates', 'file-text'],
-    ['released.html', 'Released', 'badge-check'], ['profile.html', 'Profile', 'user']
+    ['dashboard.html', 'Dashboard', 'layout-dashboard'],
+    ['chat.html', 'JuanAI', 'bot'],
+    ['messages.html', 'Messages', 'message-square'],
+    ['medicines.html', 'Medicines', 'pill'],
+    ['certificates.html', 'Certificates', 'file-text'],
+    ['released.html', 'Released', 'badge-check'],
+    ['profile.html', 'Profile', 'user']
   ];
-  const current = links.find(l => l[0] === active);
-  const nm = (u.full_name || u.email || 'Resident').trim();
-  const initials = nm.split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'J';
+  const cur = links.find(l => l[0] === active);
+  const initial = (u.full_name || u.email || '?').trim().charAt(0).toUpperCase();
+  const shortName = (u.full_name || u.email || '').split(/[ @]/)[0];
+
   document.body.classList.add('app');
   $('#shell').innerHTML = `
-    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
-      <a href="dashboard.html" class="brand"><span class="brand-mark"><i data-lucide="map-pin"></i></span><span class="brand-name">JuanBrgy</span></a>
-      <nav class="side-nav">${links.map(l => `<a href="${l[0]}" class="side-link ${l[0] === active ? 'active' : ''}"${l[0] === active ? ' aria-current="page"' : ''}><i data-lucide="${l[2]}"></i> ${l[1]}</a>`).join('')}</nav>
-      <div class="side-foot"><button type="button" class="side-link" id="sideLogout"><i data-lucide="log-out"></i> Log out</button></div>
+    <aside class="sidebar" id="sidebar">
+      <a class="brand brand-light" href="dashboard.html">
+        <span class="brand-mark"><i data-lucide="map-pin"></i></span>
+        <span class="brand-name">JuanBrgy</span>
+      </a>
+      <nav class="side-nav">
+        ${links.map(l => `<a class="side-link ${l[0] === active ? 'active' : ''}" href="${l[0]}"><i data-lucide="${l[2]}"></i> ${l[1]}</a>`).join('')}
+      </nav>
+      <div class="side-foot">
+        <button class="side-link" id="logoutBtn"><i data-lucide="log-out"></i> Log out</button>
+      </div>
     </aside>
     <div class="overlay" id="overlay"></div>
     <header class="topbar">
-      <button type="button" class="icon-btn menu-btn" id="menuBtn" aria-label="Open menu"><i data-lucide="menu"></i></button>
-      <div class="topbar-title">${esc(current ? current[1] : 'JuanBrgy')}</div>
-      <div class="topbar-right"><div class="user-chip"><span class="user-avatar">${esc(initials)}</span><span class="user-name">${esc(nm)}${u.role === 'admin' ? ' <span class="badge b-info">Staff</span>' : ''}</span></div></div>
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu"><i data-lucide="menu"></i></button>
+      <span class="topbar-title">${esc(cur ? cur[1] : '')}</span>
+      <div class="topbar-right">
+        <div class="user-chip"><span class="user-avatar">${esc(initial)}</span><span class="user-name">${esc(shortName)}</span></div>
+      </div>
     </header>`;
-  const sidebar = $('#sidebar'), overlay = $('#overlay');
-  const setSidebar = open => { sidebar.classList.toggle('open', open); overlay.classList.toggle('show', open); };
-  $('#menuBtn').addEventListener('click', () => setSidebar(true));
-  overlay.addEventListener('click', () => setSidebar(false));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') setSidebar(false); });
-  $('#sideLogout').addEventListener('click', logout);
-  if (window.lucide) window.lucide.createIcons();
+
+  const side = $('#sidebar'), ov = $('#overlay');
+  $('#menuBtn').onclick = () => { side.classList.add('open'); ov.classList.add('show'); };
+  ov.onclick = () => { side.classList.remove('open'); ov.classList.remove('show'); };
+  $('#logoutBtn').onclick = logout;
+
+  if (window.lucide) lucide.createIcons();
+  startRealtime(u);
   return u;
 }
 function footer() { return `<div class="footer">© 2026 JuanBrgy • ${esc(OFFICE.place)} • A student project</div>`; }
