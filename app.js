@@ -4,11 +4,12 @@ const OFFICE = {
   name: 'Barangay Busay, Pinamungajan, Cebu',
   place: 'Pinamungajan City, Cebu',
   address: 'Purok Gumamela, Brgy. Busay, Pinamungajan City, Cebu',
-  phones: [{ label: 'Barangay Hall', num: '[0900 000 0000]' }, { label: 'Barangay Health Center', num: '[0900 000 0001]' }, { label: 'Peace & Order / Tanod', num: '[0900 000 0002]' }],
+  phones: [{ label: 'Barangay Hall', num: '[0900 000 0000]' }, { label: 'Barangay Health Center', num: '[0900 000 0001]' }, { label: 'Peace & Order / Tanod', num: '[0900 000 0002]' }], 
+  emergency: [{ label: 'National Emergency Hotline', num: '911' }, { label: 'Pinamungajan Police Station', num: '[Ibutang ang tinuod nga numero]' }],
   email: 'sbbusaypinamungajan@gmail.com',
   hours: 'Monday–Sunday, 8:00 AM – 5:00 PM',
   openDays: [0, 1, 2, 3, 4, 5, 6], openHour: 8, closeHour: 17,
-  slots: ['08:00 AM', '09:00 AM', '10:00 AM', '11:00 AM', '01:00 PM', '₀2:₀₀ PM', '₀3:₀₀ PM', '₀4:₀₀ PM'],
+  slots: ['08:00 AM', '09:00 AM', '10:00 AM', '11:00 AM', '01:00 PM', '02:00 PM', '03:00 PM', '04:00 PM'],
   perSlot: 3 // kinahanglan parehas sa limit sa schema.sql
 };
 
@@ -90,6 +91,18 @@ async function juanAI(q) {
   const has = (...w) => w.some(x => t.includes(x));
   if (has('hello', 'hi ', 'hi!', 'kumusta', 'maayong', 'good morning', 'good afternoon') && t.length < 30)
     return { text: 'Kumusta! Ako si JuanAI. Makatabang ko sa requirements sa certificates, schedule, libreng tambal, ug contact numbers sa barangay.' };
+  // Specific nga numero: ipakita lang ang gipangutana
+  const pick = re => OFFICE.phones.filter(p => re.test(p.label));
+  const show = (title, list) => ({ text: title + '\n' + list.map(p => '• ' + p.label + ': ' + p.num).join('\n') });
+  if (has('peace', 'tanod', 'pulis', 'police', 'krimen', 'nakawan', 'holdap', 'emergency', 'sunog', 'fire', 'ambulansya', 'ambulance', 'aksidente', 'accident', 'hotline')) {
+    return { text: 'Peace & Order / Emergency\n\nBarangay:\n' + pick(/peace|tanod/i).map(p => '• ' + p.label + ': ' + p.num).join('\n') +
+      '\n\nCity / National:\n' + OFFICE.emergency.map(p => '• ' + p.label + ': ' + p.num).join('\n') +
+      '\n\nKung naay hulga sa kinabuhi o sunog, tawag dayon sa 911.' };
+  }
+  if (has('nurse', 'midwife', 'bhw') || (has('health') && !has('medicine', 'tambal', 'gamot', 'paracetamol', 'libre')))
+    return show('Barangay Health Center', pick(/health/i));
+  if (has('hall', 'kapitan', 'captain'))
+    return { text: 'Barangay Hall\n' + pick(/hall/i).map(p => '• ' + p.label + ': ' + p.num).join('\n') + '\nAddress: ' + OFFICE.address + '\nOras: ' + OFFICE.hours };
   const kw = { 'business': 'business clearance', 'residency': 'certificate of residency', 'indigency': 'certificate of indigency', 'clearance': 'barangay clearance' };
   const hit = reqs.find(r => t.includes(r.id)) || reqs.find(r => r.id === (kw[Object.keys(kw).find(k => t.includes(k))] || ''));
   if (hit) return { text: reqText(hit) + '\n\nPwede ka mag-schedule sa Certificates page para dili ka mapuno sa opisina.', link: ['certificates.html', 'Open Certificates'] };
@@ -106,7 +119,8 @@ async function juanAI(q) {
   if (has('announcement', 'balita', 'advisory', 'event'))
     return { text: 'Ang pinakabag-ong announcements naa sa Dashboard.', link: ['dashboard.html', 'Open Dashboard'] };
   if (has('agent', 'staff', 'tawo', 'human', 'officer', 'live'))
-    return { text: 'Pwede ka mag-message sa barangay staff sa Messages page. Isulat ang imong pangutana ug makita nimo didto ang ilang tubag.\n\n' + (agentOnline() ? 'Naa karon ang opisina (' + OFFICE.hours + ').' : 'Sirado ang opisina karon, tubagon ka inig ' + OFFICE.hours + '.') + '\n\nContact:\n' + contactText(), link: ['messages.html', 'Mag-message sa staff'] };
+     // Wala masabti: DILI na i-send sa staff nga automatic. Resident ang mopili.
+  return { text: 'Pasaylo, wala ko makasiguro sa tubag ana. Pwede nimo ipadala ang imong pangutana sa barangay staff, o sulayi pagpangutana sa laing paagi.\n\n' + (agentOnline() ? 'Naa karon ang opisina (' + OFFICE.hours + ').' : 'Sirado ang opisina karon, tubagon ka inig ' + OFFICE.hours + '.'), link: ['messages.html?q=' + encodeURIComponent(q), 'Ipadala sa staff'] };
   return agentReply(q, true);
 }
 async function agentReply(q, store) {
