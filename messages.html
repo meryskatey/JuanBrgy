@@ -195,7 +195,11 @@
     };
   }
   try { await loadThreads(); } catch (e) { fatal(e); return; }
-  if (wantId) openThread(wantId);
+    if (wantId) openThread(wantId);
+  else if (!admin) { // gikan sa JuanAI: i-prefill ang pangutana, ang resident mismo mag-click og Send
+    const pre = new URLSearchParams(location.search).get('q');
+    if (pre) { $('#newBtn').onclick(); $('#nbody').value = pre.slice(0, 2000); }
+  }
   window.onLive = async (kind, p) => {
     const n = p && p.new;
     if (kind === 'message' && current && n && n.inquiry_id === current.id) {
