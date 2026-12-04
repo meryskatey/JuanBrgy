@@ -4,7 +4,7 @@ const OFFICE = {
   name: 'Barangay Busay, Pinamungajan, Cebu',
   place: 'Pinamungajan City, Cebu',
   address: 'Purok Gumamela, Brgy. Busay, Pinamungajan City, Cebu',
-  phones: [{ label: 'Barangay Hall', num: '[0900 000 0000]' }, { label: 'Barangay Health Center', num: '[0900 000 0001]' }, { label: 'Peace & Order / Tanod', num: '[0900 000 0002]' }], 
+  phones: [{ label: 'Barangay Hall', num: '[0900 000 0000]' }, { label: 'Barangay Health Center', num: '[0900 000 0001]' }, { label: 'Peace & Order / Tanod', num: '[0900 000 0002]' }],
   emergency: [{ label: 'National Emergency Hotline', num: '911' }, { label: 'Pinamungajan Police Station', num: '[Ibutang ang tinuod nga numero]' }],
   email: 'sbbusaypinamungajan@gmail.com',
   hours: 'Monday–Sunday, 8:00 AM – 5:00 PM',
@@ -89,8 +89,8 @@ function reqText(r) { return r.name + ' (' + r.fee + ', ' + r.processing + ')\nR
 async function juanAI(q) {
   const t = q.toLowerCase(); const reqs = await getRequirements();
   const has = (...w) => w.some(x => t.includes(x));
-  if (has('hello', 'hi ', 'hi!', 'kumusta', 'maayong', 'good morning', 'good afternoon') && t.length < 30)
-    return { text: 'Kumusta! Ako si JuanAI. Makatabang ko sa requirements sa certificates, schedule, libreng tambal, ug contact numbers sa barangay.' };
+  if (/\b(hi|hello|hey|helo|hallo|kumusta|musta|mustasa|maayong\s+(buntag|udto|hapon|gabii)|good\s+(morning|afternoon|evening))\b/.test(t) && t.length < 30)
+    return { text: 'Kumusta! Ako si JuanAI. Makatabang ko sa requirements sa certificates, schedule, libreng tambal, ug contact numbers sa barangay. Unsay matabang nako nimo?' };
   // Specific nga numero: ipakita lang ang gipangutana
   const pick = re => OFFICE.phones.filter(p => re.test(p.label));
   const show = (title, list) => ({ text: title + '\n' + list.map(p => '• ' + p.label + ': ' + p.num).join('\n') });
@@ -103,6 +103,7 @@ async function juanAI(q) {
     return show('Barangay Health Center', pick(/health/i));
   if (has('hall', 'kapitan', 'captain'))
     return { text: 'Barangay Hall\n' + pick(/hall/i).map(p => '• ' + p.label + ': ' + p.num).join('\n') + '\nAddress: ' + OFFICE.address + '\nOras: ' + OFFICE.hours };
+
   const kw = { 'business': 'business clearance', 'residency': 'certificate of residency', 'indigency': 'certificate of indigency', 'clearance': 'barangay clearance' };
   const hit = reqs.find(r => t.includes(r.id)) || reqs.find(r => r.id === (kw[Object.keys(kw).find(k => t.includes(k))] || ''));
   if (hit) return { text: reqText(hit) + '\n\nPwede ka mag-schedule sa Certificates page para dili ka mapuno sa opisina.', link: ['certificates.html', 'Open Certificates'] };
@@ -119,9 +120,15 @@ async function juanAI(q) {
   if (has('announcement', 'balita', 'advisory', 'event'))
     return { text: 'Ang pinakabag-ong announcements naa sa Dashboard.', link: ['dashboard.html', 'Open Dashboard'] };
   if (has('agent', 'staff', 'tawo', 'human', 'officer', 'live'))
-     // Wala masabti: DILI na i-send sa staff nga automatic. Resident ang mopili.
-  return { text: 'Pasaylo, wala ko makasiguro sa tubag ana. Pwede nimo ipadala ang imong pangutana sa barangay staff, o sulayi pagpangutana sa laing paagi.\n\n' + (agentOnline() ? 'Naa karon ang opisina (' + OFFICE.hours + ').' : 'Sirado ang opisina karon, tubagon ka inig ' + OFFICE.hours + '.'), link: ['messages.html?q=' + encodeURIComponent(q), 'Ipadala sa staff'] };
-  return agentReply(q, true);
+    return { text: 'Pwede ka mag-message sa barangay staff sa Messages page. Isulat ang imong pangutana ug makita nimo didto ang ilang tubag.\n\n' + (agentOnline() ? 'Naa karon ang opisina (' + OFFICE.hours + ').' : 'Sirado ang opisina karon, tubagon ka inig ' + OFFICE.hours + '.') + '\n\nContact:\n' + contactText(), link: ['messages.html', 'Mag-message sa staff'] };
+
+  // Wala masabti: DILI i-send nga automatic sa staff. Ihatag ang details ug link sa Messages.
+  return {
+    text: 'Pasaylo, wala ko makasiguro sa tubag ana.\n\n' +
+      (agentOnline() ? 'Naa karon ang barangay hall (' + OFFICE.hours + '). Pwede ka motawag o moadto:' : 'Sirado ang opisina karon, tubagon ka inig ' + OFFICE.hours + '. Pwede ka mag-message sa staff:') +
+      '\n' + contactText() + '\nAddress: ' + OFFICE.address,
+    link: ['messages.html?q=' + encodeURIComponent(q), 'Mag-message sa staff']
+  };
 }
 async function agentReply(q, store) {
   if (store) { try { await sb.from('inquiries').insert({ question: q }); } catch (e) { } }
