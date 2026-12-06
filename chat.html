@@ -25,16 +25,21 @@
   $('#foot').innerHTML = footer();
   $('#status').innerHTML = agentOnline() ? '<span class="badge b-ok">Online (office hours)</span>' : '<span class="badge b-warn">Offline, mag-schedule o motawag inig bukas</span>';
   const log = $('#log');
-  function add(text, who, link) {
+  const KEY = 'jb_chat_' + u.id; // kada account, sa browser tab lang (mawala kung i-close ang tab o mag-logout)
+  let hist = []; try { hist = JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch (e) { }
+  const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(hist.slice(-60))); } catch (e) { } };
+  function draw(text, who, link) {
     const d = document.createElement('div'); d.className = 'bubble ' + who; d.textContent = text;
     if (link) { d.appendChild(document.createElement('br')); const a = document.createElement('a'); a.href = link[0]; a.textContent = link[1] + ' →'; a.style.fontWeight = '600'; d.appendChild(a); }
     log.appendChild(d); log.scrollTop = log.scrollHeight;
   }
+  function add(text, who, link) { draw(text, who, link); hist.push({ text, who, link }); save(); }
   function ask(q) {
     add(q, 'me');
     juanAI(q).then(r => add(r.text, 'bot', r.link)).catch(e => add('Pasaylo, naay problema: ' + e.message, 'bot'));
   }
-  add('Kumusta, ' + (u.full_name || 'Resident').split(' ')[0] + '! Ako si JuanAI. Unsay matabang nako nimo karon?', 'bot');
+  if (hist.length) hist.forEach(m => draw(m.text, m.who, m.link));
+  else add('Kumusta, ' + (u.full_name || 'Resident').split(' ')[0] + '! Ako si JuanAI. Unsay matabang nako nimo karon?', 'bot');
   ['Unsa ang requirements sa Barangay Clearance?', 'Unsang documents ang available?', 'Unsaon pag-schedule?', 'Naay libreng tambal?', 'Contact numbers sa barangay', 'Gusto nako mo-istorya sa live agent']
     .forEach(t => { const b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.textContent = t; b.onclick = () => ask(t); $('#chips').appendChild(b); });
   $('#f').addEventListener('submit', e => { e.preventDefault(); const q = $('#q').value.trim(); if (q) { ask(q); $('#q').value = ''; } });
