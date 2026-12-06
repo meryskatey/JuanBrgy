@@ -97,6 +97,7 @@ textarea { resize: vertical; }
 .msg { padding: .75rem 1rem; border-radius: var(--radius); margin: .75rem 0; font-size: .95rem; }
 .msg.err { background: var(--red-100); color: var(--red-700); }
 .msg.ok { background: var(--green-100); color: var(--green-700); }
+.msg.warn { background: var(--amber-100); color: var(--amber-700); }
 
 .post { background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--green-600); border-radius: var(--radius); padding: 1rem 1.2rem; margin-bottom: .9rem; box-shadow: var(--shadow); }
 .post.urgent { border-left-color: var(--red-600); background: #FEF3F2; }
