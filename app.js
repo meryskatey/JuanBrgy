@@ -147,15 +147,13 @@ document.addEventListener('pointerdown', () => {
 });
 const soundOn = () => { try { return localStorage.getItem('jb_sound') !== 'off'; } catch (e) { return true; } };
 function setSound(v) { try { localStorage.setItem('jb_sound', v ? 'on' : 'off'); } catch (e) { } }
-function beep() {
-  if (!soundOn() || !_ac) return;
-  try {
-    const o = _ac.createOscillator(), g = _ac.createGain(), t = _ac.currentTime;
-    o.type = 'sine'; o.frequency.value = 880;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
-    o.connect(g); g.connect(_ac.destination); o.start(t); o.stop(t + 0.35);
-  } catch (e) { }
+function toast(msg) {
+  let t = document.querySelector('.toast');
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 4000);
 }
+
 async function refreshUnread() {
   if (!sb) return;
   try { _unread = (must(await sb.rpc('unread_threads')) || []).map(r => r.inquiry_id); } catch (e) { return; }
@@ -178,6 +176,12 @@ async function _live(kind, p) {
   if (fromOther && !handled) beep();
   await refreshUnread();
 }
+async function _liveReq(p) {
+  const o = p.old, n = p.new;
+  if (!o || !n || o.status === n.status || _me.role === 'admin') return;
+  toast('Update sa imong request (' + n.ref + '): ' + n.status);
+  beep();
+}
 function startRealtime(u) {
   _me = u; refreshUnread();
   if (_ch || !sb || typeof sb.channel !== 'function') return;
@@ -185,6 +189,7 @@ function startRealtime(u) {
     _ch = sb.channel('jb-live')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => _live('message', p))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'inquiries' }, p => _live('inquiry', p))
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'requests' }, p => _liveReq(p))
       .subscribe(st => { _rtOk = st === 'SUBSCRIBED'; });
   } catch (e) { _rtOk = false; }
   // backup: kung dili mugana ang Realtime, mag-check kada 8s; kung mugana, kada 60s
