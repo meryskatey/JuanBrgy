@@ -4,8 +4,18 @@ const OFFICE = {
   name: 'Barangay Busay, Pinamungajan, Cebu',
   place: 'Pinamungajan City, Cebu',
   address: 'Purok Gumamela, Brgy. Busay, Pinamungajan City, Cebu',
-  phones: [{ label: 'Barangay Hall', num: '[0900 000 0000]' }, { label: 'Barangay Health Center', num: '[0900 000 0001]' }, { label: 'Peace & Order / Tanod', num: '[0900 000 0002]' }],
-  emergency: [{ label: 'National Emergency Hotline', num: '911' }, { label: 'Pinamungajan Police Station', num: '[Ibutang ang tinuod nga numero]' }],
+  phones: [{ label: 'Barangay Hall', num: '0992 231 0980' }],
+   emergency: [
+    { label: 'National Emergency Hotline', num: '911' },
+    { label: 'LDRRM / Rescue Hotline', num: '0949-802-4194' },
+    { label: 'LDRRM Office', num: '(032) 468-9686' },
+    { label: 'BFP-Pinamungajan', num: '(032) 468-9072' },
+    { label: 'Bureau of Fire Hotline', num: '0968-200-6834' },
+    { label: 'Police Station', num: '(032) 468-9689' },
+    { label: 'Police Hotline', num: '0998-598-6364' },
+    { label: 'Rural Health Unit (RHU)', num: '(032) 468-9458' },
+    { label: 'District Hospital (ER)', num: '0942-404-4797' }
+  ],
   email: 'sbbusaypinamungajan@gmail.com',
   hours: 'Monday–Sunday, 8:00 AM – 5:00 PM',
   openDays: [0, 1, 2, 3, 4, 5, 6], openHour: 8, closeHour: 17,
@@ -91,18 +101,16 @@ async function juanAI(q) {
   const has = (...w) => w.some(x => t.includes(x));
   if (/\b(hi|hello|hey|helo|hallo|kumusta|musta|mustasa|maayong\s+(buntag|udto|hapon|gabii)|good\s+(morning|afternoon|evening))\b/.test(t) && t.length < 30)
     return { text: 'Kumusta! Ako si JuanAI. Makatabang ko sa requirements sa certificates, schedule, libreng tambal, ug contact numbers sa barangay. Unsay matabang nako nimo?' };
-  // Specific nga numero: ipakita lang ang gipangutana
-  const pick = re => OFFICE.phones.filter(p => re.test(p.label));
+   // Specific nga numero: ipakita lang ang gipangutana
   const show = (title, list) => ({ text: title + '\n' + list.map(p => '• ' + p.label + ': ' + p.num).join('\n') });
-  if (has('peace', 'tanod', 'pulis', 'police', 'krimen', 'nakawan', 'holdap', 'emergency', 'sunog', 'fire', 'ambulansya', 'ambulance', 'aksidente', 'accident', 'hotline')) {
-    return { text: 'Peace & Order / Emergency\n\nBarangay:\n' + pick(/peace|tanod/i).map(p => '• ' + p.label + ': ' + p.num).join('\n') +
-      '\n\nCity / National:\n' + OFFICE.emergency.map(p => '• ' + p.label + ': ' + p.num).join('\n') +
-      '\n\nKung naay hulga sa kinabuhi o sunog, tawag dayon sa 911.' };
+  if (has('peace', 'tanod', 'pulis', 'police', 'krimen', 'crime', 'nakawan', 'kawatan', 'holdap', 'away', 'gubat', 'violence', 'abuso', 'abuse', 'emergency', '911', 'sunog', 'nasunog', 'fire', 'bfp', 'ambulansya', 'ambulance', 'aksidente', 'accident', 'rescue', 'tabang', 'help', 'disaster', 'baha', 'linog', 'bagyo', 'ldrrm', 'hotline')) {
+    return { text: 'Peace & Order / Emergency Hotlines\n\n' + OFFICE.emergency.map(p => '• ' + p.label + ': ' + p.num).join('\n') +
+      '\n\nKung naay hulga sa kinabuhi, tawag dayon sa atong hotline.' };
   }
-  if (has('nurse', 'midwife', 'bhw') || (has('health') && !has('medicine', 'tambal', 'gamot', 'paracetamol', 'libre')))
-    return show('Barangay Health Center', pick(/health/i));
+  if (has('nurse', 'midwife', 'bhw', 'rhu') || ((has('health', 'ospital', 'hospital')) && !has('medicine', 'tambal', 'gamot', 'paracetamol', 'libre')))
+    return show('Rural Health Unit (RHU)', OFFICE.emergency.filter(p => /health/i.test(p.label)));
   if (has('hall', 'kapitan', 'captain'))
-    return { text: 'Barangay Hall\n' + pick(/hall/i).map(p => '• ' + p.label + ': ' + p.num).join('\n') + '\nAddress: ' + OFFICE.address + '\nOras: ' + OFFICE.hours };
+    return { text: 'Barangay Hall\n' + OFFICE.phones.filter(p => /hall/i.test(p.label)).map(p => '• ' + p.label + ': ' + p.num).join('\n') + '\nAddress: ' + OFFICE.address + '\nOras: ' + OFFICE.hours };
 
   const kw = { 'business': 'business clearance', 'residency': 'certificate of residency', 'indigency': 'certificate of indigency', 'clearance': 'barangay clearance' };
   const hit = reqs.find(r => t.includes(r.id)) || reqs.find(r => r.id === (kw[Object.keys(kw).find(k => t.includes(k))] || ''));
