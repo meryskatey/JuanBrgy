@@ -8,6 +8,7 @@
 <body><div id="shell"></div>
 <div class="wrap">
   <h1>Certificates</h1><p class="sub">Tan-awa ang requirements, mag-schedule og appointment, ug subaya ang imong request.</p>
+  <div class="msg warn" style="margin-bottom:14px">⚠️ Ang reference number pribado — i-ingon lang sa barangay staff, ayaw i-post sa social media o group chat. Inig pickup, dad-a ang <strong>Valid ID</strong> aron ma-verify ang reference number ug makuha ang certificate.</div>
   <div class="tabs"><button class="tab active" data-p="req">Requirements</button><button class="tab" data-p="new">Request / Schedule</button><button class="tab" data-p="mine">My Requests</button><button class="tab" id="admTab" data-p="all" style="display:none">All Requests (Staff)</button></div>
   <div id="req"></div>
   <div id="new" style="display:none"></div>
@@ -79,9 +80,10 @@
   async function loadMine() {
     try {
       const rs = must(await sb.from('requests').select('*').eq('user_id', u.id).order('created_at', { ascending: false }));
-      $('#mine').innerHTML = rs.length ? '<div class="card" style="overflow:auto"><table><thead><tr><th>Ref</th><th>Document</th><th>Schedule</th><th>Status</th><th>Remarks</th></tr></thead><tbody>' +
+      $('#mine').innerHTML = (rs.some(r => r.status === 'Ready for Pickup') ? '<div class="msg ok" style="margin-bottom:10px">📄 Naa kay certificate nga andam na kuhaon! Dad-a ang imong <strong>Valid ID</strong> ug ang <strong>reference number</strong> inig adto sa barangay hall.</div>' : '') +
+        (rs.length ? '<div class="card" style="overflow:auto"><table><thead><tr><th>Ref</th><th>Document</th><th>Schedule</th><th>Status</th><th>Remarks</th></tr></thead><tbody>' +
         rs.map(r => `<tr><td>${esc(r.ref)}</td><td>${esc(r.type)}<div class="meta">${esc(r.purpose)}</div></td><td>${fmtDate(r.req_date)}<br>${esc(r.slot)}</td><td><span class="badge ${stBadge(r.status)}">${esc(r.status)}</span></td><td>${esc(r.remarks || '-')}</td></tr>`).join('') + '</tbody></table></div>'
-        : '<div class="card">Wala pa kay request.</div>';
+        : '<div class="card">Wala pa kay request.</div>');
     } catch (e) { fatal(e); }
   }
 
