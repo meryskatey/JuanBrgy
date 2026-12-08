@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Help Requests | JuanBrgy</title><link rel="stylesheet" href="app.css"></head>
+<body><div id="shell"></div>
+<div class="wrap">
+  <h1>Account Help Requests</h1><p class="sub">Mga tawo nga wala makalogin ug nangayo og tabang. I-check ang Full name ug Birthdate batok sa imong resident record una motabang, dayon tawagi sila sa ilang contact number.</p>
+  <div id="list"></div>
+  <div id="foot"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+(async () => {
+  const u = await shell('help-requests.html', { adminOnly: true }); if (!u) return;
+  $('#foot').innerHTML = footer();
+  async function load() {
+    const rs = must(await sb.from('account_help_requests').select('*').order('created_at', { ascending: false }));
+    $('#list').innerHTML = rs.length ? rs.map(r => `
+      <div class="card" style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div><strong>${esc(r.full_name)}</strong> • Birthdate: ${fmtDate(r.birthdate)} • ${esc(r.contact)}<div class="meta">${fmtDateTime(r.created_at)}</div></div>
+          <span class="badge ${r.status === 'Resolved' ? 'b-ok' : 'b-warn'}">${esc(r.status)}</span>
+        </div>
+        <p style="margin:10px 0 0">${esc(r.message)}</p>
+        ${r.status !== 'Resolved' ? `<button class="btn sm gold" style="margin-top:8px" data-done="${r.id}">Mark resolved</button>` : ''}
+      </div>`).join('') : '<div class="card">Walay help requests.</div>';
+    document.querySelectorAll('[data-done]').forEach(b => b.onclick = async () => {
+      try { must(await sb.from('account_help_requests').update({ status: 'Resolved' }).eq('id', b.dataset.done)); load(); } catch (e) { alert(e.message); }
+    });
+  }
+  load();
+})();
+</script></body></html>
