@@ -18,7 +18,12 @@ document.querySelectorAll('[data-toggle-password]').forEach(btn => {
 
 // Each rule returns an error message, or '' when the field is valid.
 const rules = {
-  fullName: v => v.trim().length < 3 ? 'Enter your full name.' : '',
+  fullName: v => {
+    const t = v.trim();
+    if (t.length < 3) return 'Enter your full name.';
+    if (!/^\S+(\s+\S+)+$/.test(t)) return 'Enter your full name (first and last name).';
+    return '';
+  },
   email: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? '' : 'Enter a valid email address, like juan@email.com.',
   password: v => (v.length >= 8 && /[A-Za-z]/.test(v) && /\d/.test(v)) ? '' : 'Use at least 8 characters with a letter and a number.',
   confirmPassword: (v, form) => v === form.password.value && v !== '' ? '' : 'Passwords do not match.',
@@ -31,7 +36,13 @@ const rules = {
   address: v => v.trim().length < 5 ? 'Enter your complete address.' : '',
   purok: v => v.trim() === '' ? 'Enter your Purok or Sitio.' : '',
   terms: (v, form) => form.terms.checked ? '' : 'You must agree to continue.',
-  loginPassword: v => v === '' ? 'Enter your password.' : ''
+  loginPassword: v => v === '' ? 'Enter your password.' : '',
+  loginEmail: v => {
+    const s = v.trim();
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+    const isPhone = /^(09\d{9}|\+639\d{9})$/.test(s.replace(/[\s-]/g, ''));
+    return (isEmail || isPhone) ? '' : 'Enter a valid email or mobile number.';
+  }
 };
 
 function check(form, input) {
@@ -79,7 +90,7 @@ document.querySelectorAll('form[data-validate]').forEach(form => {
     btn.disabled = true; btn.textContent = mode === 'login' ? 'Logging in…' : 'Creating account…';
     try {
       if (mode === 'login') {
-        await login(form.email.value.trim(), form.loginPassword.value);
+        await login(form.loginEmail.value.trim(), form.loginPassword.value);
         location.href = 'dashboard.html';
       } else {
         // Ang Purok gi-apil sa address aron dili na usbon ang profiles table
