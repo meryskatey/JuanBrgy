@@ -59,18 +59,46 @@ async function currentProfile() {
     : { id: session.user.id, role: 'resident', full_name: session.user.email, email: session.user.email, phone: '', address: '' };
   return _profile;
 }
+const normalizePhone = v => v.replace(/[\s-]/g, '').replace(/^\+63/, '0');
 async function register(f) {
   needSb();
-  const r = await sb.auth.signUp({ email: f.email, password: f.password, options: { data: { full_name: f.fullName, phone: f.phone, address: f.address } } });
-  if (r.error) throw new Error(r.error.message);
+  const r = await sb.auth.signUp({ email: f.email, password: f.password, options: { data: { full_name: f.fullName, phone: normalizePhone(f.phone), address: f.address } } });
+  if (r.error) {
+    if (/duplicate|unique/i.test(r.error.message)) throw new Error('Naa nay account nga naka-rehistro niini nga mobile number.');
+    throw new Error(r.error.message);
+  }
   if (!r.data.session) throw new Error('Na-register na! Susiha ang imong email para i-confirm ang account, dayon mag-log in.');
 }
-async function login(email, password) {
+async function login(idOrPhone, password) {
   needSb();
-  const r = await sb.auth.signInWithPassword({ email, password });
-  if (r.error) throw new Error('Sayop ang email o password.');
+  let email = idOrPhone.trim();
+  if (!email.includes('@')) {
+    const r = await sb.rpc('email_for_phone', { p_phone: normalizePhone(email) });
+    if (r.error || !r.data) throw new Error('Walay account nga naka-rehistro niini nga mobile number.');
+    email = r.data;
+  }
+  const r2 = await sb.auth.signInWithPassword({ email, password });
+  if (r2.error) throw new Error('Sayop ang email/mobile number o password.');
 }
 async function logout() { if (sb) await sb.auth.signOut(); _profile = null; location.href = 'index.html'; }
+
+async function requestPasswordReset(idOrPhone) {
+  needSb();
+  let email = idOrPhone.trim();
+  if (!email.includes('@')) {
+    const r = await sb.rpc('email_for_phone', { p_phone: normalizePhone(email) });
+    if (r.error || !r.data) throw new Error('Walay account nga naka-rehistro niini nga mobile number.');
+    email = r.data;
+  }
+  const redirectTo = location.origin + location.pathname.replace(/[^/]*$/, '') + 'reset-password.html';
+  const r2 = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+  if (r2.error) throw new Error(r2.error.message);
+}
+async function confirmPasswordReset(newPassword) {
+  needSb();
+  const r = await sb.auth.updateUser({ password: newPassword });
+  if (r.error) throw new Error(r.error.message);
+}
 
 /* ---------- blockchain (hash chain, gi-verify sa browser) ---------- */
 const blockHash = b => sha256(b.idx + '|' + b.ts + '|' + b.data + '|' + b.prev_hash);
@@ -226,6 +254,9 @@ async function shell(active, opts = {}) {
     ['released.html', 'Released', 'badge-check'],
     ['profile.html', 'Profile', 'user']
   ];
+
+  if (u.role === 'admin') links.splice(3, 0, ['help-requests.html', 'Help Requests', 'life-buoy']);
+
   const cur = links.find(l => l[0] === active);
   const initial = (u.full_name || u.email || '?').trim().charAt(0).toUpperCase();
   const shortName = (u.full_name || u.email || '').split(/[ @]/)[0];
