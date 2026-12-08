@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Account recovery | JuanBrgy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<script src="https://unpkg.com/lucide@0.454.0"></script>
+</head>
+<body>
+<div class="auth">
+  <aside class="auth-side">
+    <div>
+      <a href="login.html" class="back-link"><i data-lucide="arrow-left"></i> Back to login</a>
+      <h2>Your Barangay, One Click Away.</h2>
+      <p>Ibalik ang access sa imong account.</p>
+    </div>
+    <a href="index.html" class="brand brand-light"><span class="brand-mark"><i data-lucide="map-pin"></i></span><span class="brand-name">JuanBrgy</span></a>
+  </aside>
+  <main class="auth-main">
+    <div class="auth-card">
+      <h1>Account recovery</h1>
+      <p class="auth-sub">Pilia kung unsa ang imong gikinahanglan.</p>
+      <div class="tabs"><button class="tab active" data-p="reset">Nahinumdom sa email/number</button><button class="tab" data-p="help">Wala jud makalogin</button></div>
+
+      <div class="notice" id="formNotice" role="status" aria-live="polite"><i data-lucide="info"></i><span></span></div>
+
+      <div id="reset">
+        <p class="auth-sub">Ibutang ang imong email o mobile number nga naka-rehistro. Padad-an ka namo og link sa email para mag-set og bag-ong password.</p>
+        <form id="rf">
+          <div class="field">
+            <label for="rId">Email or mobile number</label>
+            <input type="text" id="rId" placeholder="juan@email.com o 09123456789" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="rBtn">Send reset link</button>
+        </form>
+      </div>
+
+      <div id="help" style="display:none">
+        <p class="auth-sub">Walay kinahanglan nga account. Isulat ang imong impormasyon — tawagan ka sa staff balik para matabangan.</p>
+        <form id="hf">
+          <div class="field">
+            <label for="hName">Full name</label>
+            <input id="hName" required>
+          </div>
+          <div class="field">
+            <label for="hBday">Birthdate</label>
+            <input id="hBday" type="date" required>
+          </div>
+          <div class="field">
+            <label for="hContact">Contact number</label>
+            <input id="hContact" type="tel" inputmode="numeric" maxlength="11" placeholder="09123456789" required>
+          </div>
+          <div class="field">
+            <label for="hMsg">Unsa ang imong problema?</label>
+            <textarea id="hMsg" rows="3" placeholder="Pananglitan: Nalimtan nako akong password ug ang email nga akong gigamit." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="hBtn">Send message sa staff</button>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+(() => {
+  if (window.lucide) lucide.createIcons();
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+    ['reset', 'help'].forEach(p => document.getElementById(p).style.display = p === t.dataset.p ? '' : 'none');
+    document.getElementById('formNotice').className = 'notice';
+  });
+  const n = document.getElementById('formNotice');
+  function notice(kind, text) { n.className = 'notice show ' + (kind === 'ok' ? 'notice-ok' : 'notice-err'); n.querySelector('span').textContent = text; }
+
+  document.getElementById('rf').addEventListener('submit', async e => {
+    e.preventDefault();
+    const id = document.getElementById('rId').value.trim();
+    const btn = document.getElementById('rBtn'); btn.disabled = true; btn.textContent = 'Nag-send...';
+    try {
+      await requestPasswordReset(id);
+      notice('ok', 'Gipadala namo ang reset link sa email nga naka-rehistro. Susiha ang imong inbox (ug spam folder).');
+      e.target.reset();
+    } catch (err) { notice('err', err.message); }
+    finally { btn.disabled = false; btn.textContent = 'Send reset link'; }
+  });
+
+  document.getElementById('hf').addEventListener('submit', async e => {
+    e.preventDefault();
+    const contact = document.getElementById('hContact').value.trim();
+    if (!/^09\d{9}$/.test(contact)) { notice('err', 'Ibutang ang valid nga 11 digit nga mobile number.'); return; }
+    const btn = document.getElementById('hBtn'); btn.disabled = true; btn.textContent = 'Nag-send...';
+    try {
+      const r = await sb.from('account_help_requests').insert({
+        full_name: document.getElementById('hName').value.trim(),
+        birthdate: document.getElementById('hBday').value,
+        contact,
+        message: document.getElementById('hMsg').value.trim()
+      });
+      if (r.error) throw new Error(r.error.message);
+      notice('ok', 'Na-send na! Tawagan ka sa staff sa niini nga number sa labing madali.');
+      e.target.reset();
+    } catch (err) { notice('err', err.message); }
+    finally { btn.disabled = false; btn.textContent = 'Send message sa staff'; }
+  });
+})();
+</script>
+</body></html>
