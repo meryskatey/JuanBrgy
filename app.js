@@ -62,9 +62,12 @@ async function currentProfile() {
 const normalizePhone = v => v.replace(/[\s-]/g, '').replace(/^\+63/, '0');
 async function register(f) {
   needSb();
-  const r = await sb.auth.signUp({ email: f.email, password: f.password, options: { data: { full_name: f.fullName, phone: normalizePhone(f.phone), address: f.address } } });
+  const phone = normalizePhone(f.phone);
+  const dup = await sb.rpc('phone_exists', { p_phone: phone });
+  if (dup.data === true) throw new Error('Naa nay account nga naka-rehistro niini nga mobile number.');
+  const r = await sb.auth.signUp({ email: f.email, password: f.password, options: { data: { full_name: f.fullName, phone, address: f.address } } });
   if (r.error) {
-    if (/duplicate|unique/i.test(r.error.message)) throw new Error('Naa nay account nga naka-rehistro niini nga mobile number.');
+    if (/duplicate|unique|database error/i.test(r.error.message)) throw new Error('Naa nay account nga naka-rehistro niini nga mobile number o email.');
     throw new Error(r.error.message);
   }
   if (!r.data.session) throw new Error('Na-register na! Susiha ang imong email para i-confirm ang account, dayon mag-log in.');
