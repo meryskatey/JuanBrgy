@@ -11,7 +11,7 @@
   <div class="card"><form id="f">
     <label for="fullName">Full name</label><input id="fullName" required>
     <label for="email">Email</label><input id="email" disabled>
-    <label for="phone">Mobile number</label><input id="phone">
+    <label for="phone">Mobile number</label><input id="phone" type="tel" inputmode="numeric" maxlength="11" placeholder="09123456789">
     <label for="address">Address</label><input id="address">
     <div id="m"></div>
     <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
@@ -32,10 +32,15 @@
   $('#fullName').value = u.full_name || ''; $('#email').value = u.email || ''; $('#phone').value = u.phone || ''; $('#address').value = u.address || '';
   $('#f').addEventListener('submit', async e => {
     e.preventDefault();
+    const phone = $('#phone').value.trim();
+    if (!/^09\d{9}$/.test(phone)) { $('#m').innerHTML = '<div class="msg err">Ibutang ang valid nga 11 digit nga mobile number, pananglitan 09123456789.</div>'; return; }
     try {
-      must(await sb.from('profiles').update({ full_name: $('#fullName').value.trim(), phone: $('#phone').value.trim(), address: $('#address').value.trim() }).eq('id', u.id));
+      must(await sb.from('profiles').update({ full_name: $('#fullName').value.trim(), phone, address: $('#address').value.trim() }).eq('id', u.id));
       _profile = null; $('#m').innerHTML = '<div class="msg ok">Na-save na.</div>';
-    } catch (err) { $('#m').innerHTML = '<div class="msg err">' + esc(err.message) + '</div>'; }
+    } catch (err) {
+      const msg = /duplicate|unique/i.test(err.message) ? 'Naa nay laing account nga naka-rehistro niini nga mobile number.' : err.message;
+      $('#m').innerHTML = '<div class="msg err">' + esc(msg) + '</div>';
+    }
   });
   $('#out').onclick = logout;
 })();
