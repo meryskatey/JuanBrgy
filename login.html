@@ -29,10 +29,11 @@
       <div class="notice" id="formNotice" role="status" aria-live="polite"><i data-lucide="info"></i><span></span></div>
       <form id="f" data-validate="login" novalidate>
         <div class="field">
-          <label for="email">Email address</label>
-          <input type="email" id="email" name="email" autocomplete="email" aria-describedby="email-error">
-          <p class="field-error" id="email-error"><i data-lucide="alert-circle"></i><span></span></p>
+          <label for="loginEmail">Email or mobile number</label>
+          <input type="text" id="loginEmail" name="loginEmail" placeholder="juan@email.com o 09123456789" autocomplete="username" aria-describedby="loginEmail-error">
+          <p class="field-error" id="loginEmail-error"><i data-lucide="alert-circle"></i><span></span></p>
         </div>
+          <p style="text-align:right;margin:-.6rem 0 1rem"><a href="account-recovery.html" style="font-size:.9rem;font-weight:600">Dili makalogin?</a></p>
         <div class="field">
           <label for="loginPassword">Password</label>
           <div class="pw-wrap">
