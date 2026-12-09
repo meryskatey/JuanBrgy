@@ -14,21 +14,57 @@
 (async () => {
   const u = await shell('help-requests.html', { adminOnly: true }); if (!u) return;
   $('#foot').innerHTML = footer();
+
+  let busy = false, again = false, lastKey = '';
+
   async function load() {
-    const rs = must(await sb.from('account_help_requests').select('*').order('created_at', { ascending: false }));
-    $('#list').innerHTML = rs.length ? rs.map(r => `
-      <div class="card" style="margin-bottom:12px">
-        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
-          <div><strong>${esc(r.full_name)}</strong> • Birthdate: ${fmtDate(r.birthdate)} • ${esc(r.contact)}<div class="meta">${fmtDateTime(r.created_at)}</div></div>
-          <span class="badge ${r.status === 'Resolved' ? 'b-ok' : 'b-warn'}">${esc(r.status)}</span>
-        </div>
-        <p style="margin:10px 0 0">${esc(r.message)}</p>
-        ${r.status !== 'Resolved' ? `<button class="btn sm gold" style="margin-top:8px" data-done="${r.id}">Mark resolved</button>` : ''}
-      </div>`).join('') : '<div class="card">Walay help requests.</div>';
-    document.querySelectorAll('[data-done]').forEach(b => b.onclick = async () => {
-      try { must(await sb.from('account_help_requests').update({ status: 'Resolved' }).eq('id', b.dataset.done)); load(); } catch (e) { alert(e.message); }
-    });
+    // kung naay load nga nagadagan, ipa-balik pagkahuman aron dili mawala ang pinakabag-ong update
+    if (busy) { again = true; return; }
+    busy = true;
+    try {
+      const rs = must(await sb.from('account_help_requests').select('*').order('created_at', { ascending: false }));
+      const key = JSON.stringify(rs.map(r => [r.id, r.status, r.full_name, r.contact, r.message]));
+      if (key === lastKey) return; // walay nausab, ayaw i-redraw
+      lastKey = key;
+
+      $('#list').innerHTML = rs.length ? rs.map(r => `
+        <div class="card" style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+            <div><strong>${esc(r.full_name)}</strong> • Birthdate: ${fmtDate(r.birthdate)} • ${esc(r.contact)}<div class="meta">${fmtDateTime(r.created_at)}</div></div>
+            <span class="badge ${r.status === 'Resolved' ? 'b-ok' : 'b-warn'}">${esc(r.status)}</span>
+          </div>
+          <p style="margin:10px 0 0">${esc(r.message)}</p>
+          ${r.status !== 'Resolved' ? `<button class="btn sm gold" style="margin-top:8px" data-done="${r.id}">Mark resolved</button>` : ''}
+        </div>`).join('') : '<div class="card">Walay help requests.</div>';
+
+      document.querySelectorAll('[data-done]').forEach(b => b.onclick = async () => {
+        b.disabled = true;
+        try {
+          must(await sb.from('account_help_requests').update({ status: 'Resolved' }).eq('id', b.dataset.done));
+          await load();
+        } catch (e) { b.disabled = false; alert(e.message); }
+      });
+    } catch (e) {
+      fatal(e);
+    } finally {
+      busy = false;
+      if (again) { again = false; load(); }
+    }
   }
+
+  // real time: gi-tawag gikan sa app.js kung naay INSERT/UPDATE sa account_help_requests
+  window.onLive = async (kind, p) => {
+    if (kind !== 'helpreq') return;
+    if (p && p.eventType === 'INSERT') toast('Naay bag-ong help request');
+    await load();
+  };
+
+  // backup kung dili mugana ang Realtime
+  setInterval(() => { if (!document.hidden && !_rtOk) load(); }, 5000);
+
+  // pag-balik sa tab, i-refresh dayon
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+
   load();
 })();
 </script></body></html>
