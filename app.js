@@ -5,7 +5,7 @@ const OFFICE = {
   place: 'Pinamungajan City, Cebu',
   address: 'Purok Gumamela, Brgy. Busay, Pinamungajan City, Cebu',
   phones: [{ label: 'Barangay Hall', num: '0992 231 0980' }],
-   emergency: [
+  emergency: [
     { label: 'National Emergency Hotline', num: '911' },
     { label: 'LDRRM / Rescue Hotline', num: '0949-802-4194' },
     { label: 'LDRRM Office', num: '(032) 468-9686' },
@@ -136,7 +136,7 @@ async function juanAI(q) {
   const has = (...w) => w.some(x => t.includes(x));
   if (/\b(hi|hello|hey|helo|hallo|kumusta|musta|mustasa|maayong\s+(buntag|udto|hapon|gabii)|good\s+(morning|afternoon|evening))\b/.test(t) && t.length < 30)
     return { text: 'Kumusta! Ako si JuanAI. Makatabang ko sa requirements sa certificates, schedule, libreng tambal, ug contact numbers sa barangay. Unsay matabang nako nimo?' };
-   // Specific nga numero: ipakita lang ang gipangutana
+  // Specific nga numero: ipakita lang ang gipangutana
   const show = (title, list) => ({ text: title + '\n' + list.map(p => '• ' + p.label + ': ' + p.num).join('\n') });
   if (has('peace', 'tanod', 'pulis', 'police', 'krimen', 'crime', 'nakawan', 'kawatan', 'holdap', 'away', 'gubat', 'violence', 'abuso', 'abuse', 'emergency', '911', 'sunog', 'nasunog', 'fire', 'bfp', 'ambulansya', 'ambulance', 'aksidente', 'accident', 'rescue', 'tabang', 'help', 'disaster', 'baha', 'linog', 'bagyo', 'ldrrm', 'hotline')) {
     return { text: 'Peace & Order / Emergency Hotlines\n\n' + OFFICE.emergency.map(p => '• ' + p.label + ': ' + p.num).join('\n') +
@@ -182,7 +182,7 @@ async function agentReply(q, store) {
     : { text: lead + 'Sirado ang opisina karon. Tubagon ka sa staff inig ' + OFFICE.hours + '. Pwede pud ka mag-schedule og appointment:\n' + contactText(), link: ['messages.html', 'Open Messages'] };
 }
 
-/* ---------- notifications: realtime + unread badge + sound ---------- */
+/* ---------- notifications: realtime + unread badge ---------- */
 let _unread = [], _ch = null, _rtOk = false, _me = null;
 const _baseTitle = document.title.replace(/^\(\d+\)\s/, '');
 function toast(msg) {
@@ -204,14 +204,11 @@ async function refreshUnread() {
   document.title = (_unread.length ? '(' + _unread.length + ') ' : '') + _baseTitle;
   if (typeof window.onUnreadChange === 'function') window.onUnreadChange(_unread);
 }
-// Ang page (hal. messages.html) pwede mag-set sa window.onLive(kind, payload) -> true kung nahuman na (walay beep)
+// Ang page (hal. messages.html, help-requests.html) pwede mag-set sa window.onLive(kind, payload)
+// kind: 'message' | 'inquiry' | 'helpreq'
 async function _live(kind, p) {
-  let handled = false;
-  try { if (typeof window.onLive === 'function') handled = !!(await window.onLive(kind, p)); } catch (e) { }
-  const n = p && p.new;
-  const fromOther = kind === 'message' ? !!n && n.is_staff !== (_me.role === 'admin')
-                  : kind === 'inquiry' ? !!n && p.eventType === 'INSERT' && _me.role === 'admin' && n.user_id !== _me.id : false;
-  await refreshUnread();
+  try { if (typeof window.onLive === 'function') await window.onLive(kind, p); } catch (e) { }
+  if (kind !== 'helpreq') await refreshUnread();
 }
 async function _liveReq(p) {
   const o = p.old, n = p.new;
@@ -226,6 +223,7 @@ function startRealtime(u) {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => _live('message', p))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'inquiries' }, p => _live('inquiry', p))
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'requests' }, p => _liveReq(p))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'account_help_requests' }, p => _live('helpreq', p))
       .subscribe(st => { _rtOk = st === 'SUBSCRIBED'; });
   } catch (e) { _rtOk = false; }
   // backup: kung dili mugana ang Realtime, mag-check kada 8s; kung mugana, kada 60s
@@ -293,4 +291,4 @@ async function shell(active, opts = {}) {
   startRealtime(u);
   return u;
 }
-function footer() { return `<div class="footer">© 2026 JuanBrgy • ${esc(OFFICE.place)} • A student project</div>`; }
+function footer() { return `<div class="footer">© 2026 JuanBrgy • ${esc(OFFICE.place)} </div>`; }
