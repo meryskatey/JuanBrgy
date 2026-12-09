@@ -63,11 +63,15 @@ const normalizePhone = v => v.replace(/[\s-]/g, '').replace(/^\+63/, '0');
 async function register(f) {
   needSb();
   const phone = normalizePhone(f.phone);
-  const dup = await sb.rpc('phone_exists', { p_phone: phone });
-  if (dup.data === true) throw new Error('Naa nay account nga naka-rehistro niini nga mobile number.');
-  const r = await sb.auth.signUp({ email: f.email, password: f.password, options: { data: { full_name: f.fullName, phone, address: f.address } } });
+  const email = f.email.trim();
+  const dupPhone = await sb.rpc('phone_exists', { p_phone: phone });
+  if (dupPhone.data === true) throw new Error('Naa nay account nga naka-rehistro niini nga mobile number.');
+  const dupEmail = await sb.rpc('email_exists', { p_email: email });
+  if (dupEmail.data === true) throw new Error('Naa nay account nga naka-rehistro niini nga email.');
+  const r = await sb.auth.signUp({ email, password: f.password, options: { data: { full_name: f.fullName, phone, address: f.address } } });
   if (r.error) {
     if (/duplicate|unique|database error/i.test(r.error.message)) throw new Error('Naa nay account nga naka-rehistro niini nga mobile number o email.');
+    if (/already registered|already exists/i.test(r.error.message)) throw new Error('Naa nay account nga naka-rehistro niini nga email.');
     throw new Error(r.error.message);
   }
   if (!r.data.session) throw new Error('Na-register na! Susiha ang imong email para i-confirm ang account, dayon mag-log in.');
@@ -179,13 +183,8 @@ async function agentReply(q, store) {
 }
 
 /* ---------- notifications: realtime + unread badge + sound ---------- */
-let _ac = null, _unread = [], _ch = null, _rtOk = false, _me = null;
+let _unread = [], _ch = null, _rtOk = false, _me = null;
 const _baseTitle = document.title.replace(/^\(\d+\)\s/, '');
-document.addEventListener('pointerdown', () => {
-  try { if (!_ac) _ac = new (window.AudioContext || window.webkitAudioContext)(); if (_ac.state === 'suspended') _ac.resume(); } catch (e) { }
-});
-const soundOn = () => { try { return localStorage.getItem('jb_sound') !== 'off'; } catch (e) { return true; } };
-function setSound(v) { try { localStorage.setItem('jb_sound', v ? 'on' : 'off'); } catch (e) { } }
 function toast(msg) {
   let t = document.querySelector('.toast');
   if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
@@ -212,14 +211,12 @@ async function _live(kind, p) {
   const n = p && p.new;
   const fromOther = kind === 'message' ? !!n && n.is_staff !== (_me.role === 'admin')
                   : kind === 'inquiry' ? !!n && p.eventType === 'INSERT' && _me.role === 'admin' && n.user_id !== _me.id : false;
-  if (fromOther && !handled) beep();
   await refreshUnread();
 }
 async function _liveReq(p) {
   const o = p.old, n = p.new;
   if (!o || !n || o.status === n.status || _me.role === 'admin') return;
   toast('Update sa imong request (' + n.ref + '): ' + n.status);
-  beep();
 }
 function startRealtime(u) {
   _me = u; refreshUnread();
