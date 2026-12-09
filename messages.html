@@ -50,14 +50,10 @@
   const u = await shell('messages.html'); if (!u) return;
   const admin = u.role === 'admin';
   $('#foot').innerHTML = footer();
-  const sbtn = document.createElement('button'); sbtn.className = 'chip'; sbtn.id = 'soundBtn'; sbtn.type = 'button'; sbtn.style.marginLeft = '8px';
-  const paintSound = () => sbtn.textContent = soundOn() ? 'Sound: On' : 'Sound: Off';
-  sbtn.onclick = () => { setSound(!soundOn()); paintSound(); if (soundOn()) beep(); }; paintSound();
   $('#sub').innerHTML = admin
     ? 'Inbox sa mga resident. Tubaga ang mga pangutana ug i-mark nga Resolved kung human na.'
     : 'Mag-message sa barangay staff. Makita nimo dinhi ang ilang tubag bisan kanus-a sila mo-online. ' +
       (agentOnline() ? '<span class="badge b-ok">Bukas ang opisina karon</span>' : '<span class="badge b-warn">Sirado ang opisina karon, tubagon ka inig ' + esc(OFFICE.hours) + '</span>');
-  $('#sub').appendChild(sbtn);
   const stBadge = s => ({ Open: 'b-warn', Answered: 'b-ok', Resolved: 'b-info' }[s] || 'b-info');
   const stLabel = s => admin ? ({ Open: 'Naghulat og tubag', Answered: 'Gitubag na', Resolved: 'Resolved' }[s]) : ({ Open: 'Naghulat sa staff', Answered: 'May tubag', Resolved: 'Resolved' }[s]);
 
